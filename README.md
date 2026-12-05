@@ -40,6 +40,12 @@ Updates: `.github/workflows/update.yml` runs every hour from about 4 AM to 11 PM
 - Fix a wrong or missed report in `closings_manual.json`:
   `{"add": [{"date": "2027-01-26", "id": "3402940", "type": "closed", "note": "...", "url": "..."}], "remove": [{"date": "...", "id": "..."}]}`
 
+## Checking the formula against real decisions
+
+- `scorecard.py` (every update) saves the night-before forecast for each school day in `history/forecasts.json` and what districts posted in `history/outcomes.json`.
+- `tune.py` (every update) compares them, together with past winters from `backtest/rows.json`, and writes **`history/tuning.md`**: storm days, how often closings happened at each forecast chance, and a suggested change to the tipping points once there are at least 3 storm days. Suggestions only; edit `zones.json` (and the calculator list in how-it-works.html) to apply one.
+- `backtest/`: `get_alert_history.py` saves past alert banners from districts whose sites keep a history (Apptegy); `run_backtest.py` runs the formula on Open-Meteo's archived day-before forecasts (Previous Runs API) for the 2024-25 and 2025-26 winters and writes `backtest/rows.json` and `backtest/results.json`. Downloads are cached in `backtest/cache/` (not committed) and rate-limited.
+
 ## Scoring (keep in step with how-it-works.html)
 
 - Sources: Open-Meteo GFS, HRRR, RRFS, ECMWF, AIFS (snow estimated from precip at ≤33°F, 10:1), ICON, GEM; NWS gridpoint snow/ice counts double.

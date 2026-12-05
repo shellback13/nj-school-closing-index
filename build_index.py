@@ -39,6 +39,9 @@ ICE_TO_SNOW = 25        # 0.1" of freezing rain counts like 2.5" of snow
 STEEP = 3               # how sharply the chance rises around the area's threshold
 DELAY_BAR = 0.4         # delayed-opening threshold, as a share of the closing threshold
 COLD_MORNING_F = 20     # at or below this at 6 AM, everything counts 15% more
+SCHOOL_HOURS = 0.5      # snow/ice from 8 AM to 3 PM counts half
+CARRY_FROZEN = 0.5      # share of the day before's snow still counted if it stays at or below 32°F overnight
+CARRY_COLD = 0.25       # ... if it stays at or below 36°F
 FREEZE_CODES = {56, 57, 66, 67}
 
 
@@ -100,16 +103,27 @@ def score(rec, day, t50):
     t6 = rec.get(h(day, 6), {}).get("temp")
     carry = 0.0
     if tmax is not None:
-        carry = before * (0.5 if tmax <= 32 else 0.25 if tmax <= 36 else 0)
-    e = snow + 0.5 * s_school + ICE_TO_SNOW * (ice + 0.5 * i_school) + carry
+        carry = before * (CARRY_FROZEN if tmax <= 32 else CARRY_COLD if tmax <= 36 else 0)
+    e = snow + SCHOOL_HOURS * s_school + ICE_TO_SNOW * (ice + SCHOOL_HOURS * i_school) + carry
     if t6 is not None and t6 <= COLD_MORNING_F:
         e *= 1.15
     pc = prob(e, t50)
     pa = prob(e, DELAY_BAR * t50)
     rain = total(rec, "rain", h(day, -6), h(day, 6))
-    if rain >= 0.05 and t6 is not None and t6 <= 30:   # wet roads freezing before buses roll
+    refreeze = rain >= 0.05 and t6 is not None and t6 <= 30   # wet roads freezing before buses roll
+    if refreeze:
         pa = max(pa, 0.35)
-    return {"snow": snow, "ice": ice, "school": s_school, "carry": carry, "t6": t6, "e": e, "pc": pc, "pa": max(pa, pc)}
+    return {"snow": snow, "ice": ice, "school": s_school, "carry": carry, "t6": t6, "e": e, "x": refreeze, "pc": pc, "pa": max(pa, pc)}
+
+
+def chances(views, t50, delay_bar=None):
+    """Blend per-forecast effective snow [(e, weight, refreeze)] into (close, delay) chances.
+    Same math as blend(); tune.py uses it to try other tipping points on saved forecasts."""
+    bar = DELAY_BAR if delay_bar is None else delay_bar
+    w = sum(v[1] for v in views)
+    pc = sum(v[1] * prob(v[0], t50) for v in views) / w
+    pa = sum(v[1] * max(prob(v[0], bar * t50), 0.35 if v[2] else 0, prob(v[0], t50)) for v in views) / w
+    return pc, max(0.0, pa - pc)
 
 
 # ---------- sources ----------
@@ -235,6 +249,7 @@ def blend(members, day, t50, lead):
         "t6": round(sum(t6s) / len(t6s)) if t6s else None,
         "conf": confidence(lead, agree), "n": len(views),
         "members": [{"m": n, "snow": round(v["snow"], 1), "ice": round(v["ice"], 2), "pc": round(v["pc"] * 100)} for n, _, v in views],
+        "e": [[round(v["e"], 2), wt, int(v["x"])] for _, wt, v in views],   # for scorecard.py / tune.py
     }
 
 

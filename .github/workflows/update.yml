@@ -40,11 +40,17 @@ jobs:
         continue-on-error: true
         run: python3 check_closings.py
 
+      - name: Scorecard and tuning report
+        continue-on-error: true
+        run: |
+          python3 scorecard.py
+          python3 tune.py
+
       - name: Save new data to the repo
         run: |
           git config user.name "forecast-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json sample.json status.json
+          git add data.json sample.json status.json history
           if git diff --cached --quiet; then
             echo "No changes"
           else
