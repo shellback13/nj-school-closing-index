@@ -164,7 +164,7 @@ def load_wintry():
 
 
 def check(district, now, wintry):
-    w = lambda d: wintry(district["zone"], d)
+    w = lambda d: any(wintry(z, d) for z in district.get("zones", [district["zone"]]))
     try:
         final, page = fetch(district["url"])
     except Exception as e:

@@ -1,30 +1,261 @@
 {
-  "note": "t50 = inches of overnight snow at which we estimate a 50/50 chance of closing. Starting estimates, to be tuned against real closings.",
-  "counties": {
-    "34005": "Burlington",
-    "34007": "Camden",
-    "34029": "Ocean",
-    "34001": "Atlantic"
+ "note": "t50 = inches of overnight snow at which we estimate a 50/50 chance of closing. Starting estimates, to be tuned against real closings.",
+ "counties": {
+  "34005": "Burlington",
+  "34007": "Camden",
+  "34029": "Ocean",
+  "34001": "Atlantic"
+ },
+ "breaks": [
+  {
+   "start": "2026-12-24",
+   "end": "2027-01-01",
+   "label": "Winter break (most districts)"
+  }
+ ],
+ "zones": [
+  {
+   "id": "bur-river",
+   "county": "34005",
+   "name": "River towns, Palmyra to Florence",
+   "towns": "Palmyra, Riverton, Cinnaminson, Riverside, Delran, Delanco, Beverly, Edgewater Park, Willingboro, Burlington City, Burlington Twp, Florence",
+   "lat": 40.041,
+   "lon": -74.924,
+   "t50": 3.0
   },
-  "zones": [
-    {"id": "bur-river", "county": "34005", "name": "River towns", "towns": "Burlington City, Bordentown, Willingboro, Cinnaminson, Delran, Florence", "lat": 40.05, "lon": -74.87, "t50": 3.0},
-    {"id": "bur-suburbs", "county": "34005", "name": "Moorestown to Medford", "towns": "Moorestown, Mount Laurel, Evesham (Marlton), Lumberton, Medford", "lat": 39.92, "lon": -74.86, "t50": 3.0},
-    {"id": "bur-pines", "county": "34005", "name": "Pinelands & Fort Dix area", "towns": "Pemberton, Southampton, Tabernacle, Shamong, New Hanover, North Hanover", "lat": 39.88, "lon": -74.62, "t50": 2.5},
-
-    {"id": "cam-north", "county": "34007", "name": "Cherry Hill & inner towns", "towns": "Cherry Hill, Camden, Pennsauken, Haddonfield, Collingswood, Haddon Twp", "lat": 39.92, "lon": -75.04, "t50": 3.0},
-    {"id": "cam-middle", "county": "34007", "name": "Gloucester Twp & Voorhees", "towns": "Gloucester Twp, Voorhees, Lindenwold, Pine Hill, Stratford, Clementon", "lat": 39.80, "lon": -74.98, "t50": 2.75},
-    {"id": "cam-south", "county": "34007", "name": "Winslow & Waterford", "towns": "Winslow, Waterford, Berlin, Chesilhurst", "lat": 39.68, "lon": -74.86, "t50": 2.5},
-
-    {"id": "oce-north", "county": "34029", "name": "Lakewood, Jackson & Brick", "towns": "Lakewood, Jackson, Brick, Point Pleasant, Plumsted", "lat": 40.08, "lon": -74.21, "t50": 3.0},
-    {"id": "oce-central", "county": "34029", "name": "Toms River & Manchester", "towns": "Toms River, Berkeley, Manchester, Lacey, Central Regional", "lat": 39.96, "lon": -74.25, "t50": 2.75},
-    {"id": "oce-south", "county": "34029", "name": "Barnegat to Little Egg Harbor", "towns": "Barnegat, Stafford, Southern Regional, Pinelands Regional, Little Egg Harbor", "lat": 39.70, "lon": -74.31, "t50": 2.5},
-    {"id": "oce-shore", "county": "34029", "name": "Long Beach Island & barrier towns", "towns": "Long Beach Island, Seaside Heights, Island Heights, Lavallette", "lat": 39.65, "lon": -74.19, "t50": 2.0},
-
-    {"id": "atl-island", "county": "34001", "name": "Atlantic City & island towns", "towns": "Atlantic City, Ventnor, Margate, Brigantine, Longport", "lat": 39.36, "lon": -74.45, "t50": 2.0},
-    {"id": "atl-mainland", "county": "34001", "name": "Galloway & Egg Harbor Twp", "towns": "Galloway, Egg Harbor Twp, Pleasantville, Absecon, Northfield, Somers Point", "lat": 39.43, "lon": -74.56, "t50": 2.25},
-    {"id": "atl-west", "county": "34001", "name": "Hammonton, Buena & Mays Landing", "towns": "Hammonton, Buena, Hamilton Twp (Mays Landing), Folsom, Egg Harbor City", "lat": 39.55, "lon": -74.78, "t50": 2.5}
-  ],
-  "breaks": [
-    {"start": "2026-12-24", "end": "2027-01-01", "label": "Winter break (most districts)"}
-  ]
+  {
+   "id": "bur-moorestown",
+   "county": "34005",
+   "name": "Moorestown, Mount Laurel & Marlton",
+   "towns": "Moorestown, Maple Shade, Mount Laurel, Evesham (Marlton)",
+   "lat": 39.934,
+   "lon": -74.935,
+   "t50": 3.0
+  },
+  {
+   "id": "bur-mtholly",
+   "county": "34005",
+   "name": "Mount Holly & Rancocas Valley towns",
+   "towns": "Mount Holly, Lumberton, Hainesport, Eastampton, Westampton",
+   "lat": 39.99,
+   "lon": -74.801,
+   "t50": 3.0
+  },
+  {
+   "id": "bur-medford",
+   "county": "34005",
+   "name": "Medford, Shamong & Tabernacle",
+   "towns": "Medford, Medford Lakes, Shamong, Tabernacle, Southampton",
+   "lat": 39.848,
+   "lon": -74.745,
+   "t50": 2.75
+  },
+  {
+   "id": "bur-north",
+   "county": "34005",
+   "name": "Bordentown, farm towns & Joint Base",
+   "towns": "Bordentown City, Bordentown Twp, Fieldsboro, Chesterfield, Mansfield (Columbus), Springfield (Jobstown), North Hanover, New Hanover, Wrightstown",
+   "lat": 40.088,
+   "lon": -74.668,
+   "t50": 2.75
+  },
+  {
+   "id": "bur-pines",
+   "county": "34005",
+   "name": "Pemberton & the Pinelands",
+   "towns": "Pemberton Twp, Pemberton Borough, Woodland (Chatsworth), Washington Twp (Green Bank), Bass River",
+   "lat": 39.823,
+   "lon": -74.566,
+   "t50": 2.5
+  },
+  {
+   "id": "cam-camden",
+   "county": "34007",
+   "name": "Camden, Pennsauken & Gloucester City",
+   "towns": "Camden, Pennsauken, Merchantville, Woodlynne, Gloucester City, Brooklawn",
+   "lat": 39.924,
+   "lon": -75.091,
+   "t50": 3.0
+  },
+  {
+   "id": "cam-cherryhill",
+   "county": "34007",
+   "name": "Cherry Hill, Haddonfield & Collingswood",
+   "towns": "Cherry Hill, Haddonfield, Tavistock, Haddon Twp, Collingswood, Oaklyn, Audubon, Audubon Park",
+   "lat": 39.898,
+   "lon": -75.056,
+   "t50": 3.0
+  },
+  {
+   "id": "cam-heights",
+   "county": "34007",
+   "name": "Haddon Heights to Runnemede",
+   "towns": "Haddon Heights, Barrington, Lawnside, Mount Ephraim, Bellmawr, Runnemede, Magnolia",
+   "lat": 39.867,
+   "lon": -75.064,
+   "t50": 3.0
+  },
+  {
+   "id": "cam-voorhees",
+   "county": "34007",
+   "name": "Voorhees, Berlin & Sterling towns",
+   "towns": "Voorhees, Gibbsboro, Berlin Borough, Berlin Twp, Somerdale, Stratford, Hi-Nella, Laurel Springs",
+   "lat": 39.826,
+   "lon": -74.981,
+   "t50": 2.75
+  },
+  {
+   "id": "cam-gloucester",
+   "county": "34007",
+   "name": "Gloucester Twp, Lindenwold & Pine Hill",
+   "towns": "Gloucester Twp, Lindenwold, Clementon, Pine Hill",
+   "lat": 39.8,
+   "lon": -74.998,
+   "t50": 2.75
+  },
+  {
+   "id": "cam-south",
+   "county": "34007",
+   "name": "Winslow, Waterford & Chesilhurst",
+   "towns": "Winslow, Waterford, Chesilhurst",
+   "lat": 39.725,
+   "lon": -74.87,
+   "t50": 2.5
+  },
+  {
+   "id": "oce-jackson",
+   "county": "34029",
+   "name": "Jackson & Plumsted",
+   "towns": "Jackson, Plumsted",
+   "lat": 40.068,
+   "lon": -74.423,
+   "t50": 3.0
+  },
+  {
+   "id": "oce-lakewood",
+   "county": "34029",
+   "name": "Lakewood & Brick",
+   "towns": "Lakewood, Brick",
+   "lat": 40.069,
+   "lon": -74.154,
+   "t50": 3.0
+  },
+  {
+   "id": "oce-point",
+   "county": "34029",
+   "name": "Point Pleasant, Bay Head & Mantoloking",
+   "towns": "Point Pleasant, Point Pleasant Beach, Bay Head, Mantoloking",
+   "lat": 40.074,
+   "lon": -74.053,
+   "t50": 2.5
+  },
+  {
+   "id": "oce-manchester",
+   "county": "34029",
+   "name": "Manchester & Lakehurst",
+   "towns": "Manchester, Lakehurst",
+   "lat": 39.987,
+   "lon": -74.348,
+   "t50": 2.75
+  },
+  {
+   "id": "oce-tomsriver",
+   "county": "34029",
+   "name": "Toms River & Berkeley",
+   "towns": "Toms River, Beachwood, Pine Beach, South Toms River, Island Heights, Ocean Gate, Berkeley",
+   "lat": 39.94,
+   "lon": -74.174,
+   "t50": 2.75
+  },
+  {
+   "id": "oce-seaside",
+   "county": "34029",
+   "name": "Lavallette & Seaside",
+   "towns": "Lavallette, Seaside Heights, Seaside Park",
+   "lat": 39.947,
+   "lon": -74.076,
+   "t50": 2.0
+  },
+  {
+   "id": "oce-lacey",
+   "county": "34029",
+   "name": "Lacey, Waretown & Barnegat",
+   "towns": "Lacey, Ocean Twp (Waretown), Barnegat",
+   "lat": 39.805,
+   "lon": -74.253,
+   "t50": 2.5
+  },
+  {
+   "id": "oce-south",
+   "county": "34029",
+   "name": "Stafford, Little Egg Harbor & Tuckerton",
+   "towns": "Stafford, Eagleswood, Little Egg Harbor, Tuckerton",
+   "lat": 39.645,
+   "lon": -74.303,
+   "t50": 2.5
+  },
+  {
+   "id": "oce-lbi",
+   "county": "34029",
+   "name": "Long Beach Island",
+   "towns": "Long Beach Twp, Beach Haven, Ship Bottom, Surf City, Harvey Cedars, Barnegat Light",
+   "lat": 39.656,
+   "lon": -74.18,
+   "t50": 2.0
+  },
+  {
+   "id": "atl-island",
+   "county": "34001",
+   "name": "Atlantic City & island towns",
+   "towns": "Atlantic City, Ventnor City, Margate City, Longport, Brigantine",
+   "lat": 39.355,
+   "lon": -74.469,
+   "t50": 2.0
+  },
+  {
+   "id": "atl-mainland",
+   "county": "34001",
+   "name": "Pleasantville to Somers Point",
+   "towns": "Pleasantville, Northfield, Linwood, Somers Point, Egg Harbor Twp",
+   "lat": 39.361,
+   "lon": -74.572,
+   "t50": 2.25
+  },
+  {
+   "id": "atl-galloway",
+   "county": "34001",
+   "name": "Galloway, Absecon & Port Republic",
+   "towns": "Galloway, Absecon, Port Republic",
+   "lat": 39.483,
+   "lon": -74.481,
+   "t50": 2.25
+  },
+  {
+   "id": "atl-hamilton",
+   "county": "34001",
+   "name": "Mays Landing, Egg Harbor City & Mullica",
+   "towns": "Hamilton Twp (Mays Landing), Egg Harbor City, Mullica",
+   "lat": 39.548,
+   "lon": -74.669,
+   "t50": 2.5
+  },
+  {
+   "id": "atl-west",
+   "county": "34001",
+   "name": "Hammonton, Folsom & Buena",
+   "towns": "Hammonton, Folsom, Buena, Buena Vista",
+   "lat": 39.575,
+   "lon": -74.859,
+   "t50": 2.5
+  },
+  {
+   "id": "atl-south",
+   "county": "34001",
+   "name": "Weymouth, Estell Manor & Corbin City",
+   "towns": "Weymouth, Estell Manor, Corbin City",
+   "lat": 39.351,
+   "lon": -74.769,
+   "t50": 2.5
+  }
+ ]
 }

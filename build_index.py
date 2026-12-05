@@ -262,10 +262,10 @@ def made_up_storm(cfg, now):
     days = school_days(cfg, now)
     storm = dt.date.fromisoformat(days[2]["date"])
     clipper = dt.date.fromisoformat(days[5]["date"])
-    snow_by_zone = {"bur-river": 6.5, "bur-suburbs": 6, "bur-pines": 5.5, "cam-north": 5, "cam-middle": 5,
-                    "cam-south": 4.5, "oce-north": 5, "oce-central": 4, "oce-south": 3, "oce-shore": 1.2,
-                    "atl-island": 0.8, "atl-mainland": 2, "atl-west": 3.5}
-    ice_by_zone = {"oce-shore": 0.04, "atl-island": 0.05, "atl-mainland": 0.06, "oce-south": 0.03}
+    # Heavier to the northwest, lighter at the shore, where some of it falls as ice.
+    coastal = {"oce-point", "oce-seaside", "oce-lbi", "atl-island"}
+    snow_at = lambda z: round(max(0.6, 6.16 * z["lat"] - 2.79 * z["lon"] - 449.27 - (2.2 if z["id"] in coastal else 0)), 1)
+    ice_at = lambda z: 0.05 if z["id"] in coastal else 0.06 if z["id"] == "atl-mainland" else 0.03 if z["id"] in ("oce-south", "atl-galloway") else 0
     factors = [0.7, 0.85, 0.95, 1.0, 1.1, 1.25, 0.9]   # one per model, in MODELS order
     out = []
     for z in cfg["zones"]:
@@ -275,15 +275,15 @@ def made_up_storm(cfg, now):
             rec = {}
             t = h(storm, -72)
             while t <= h(storm, 7 * 24):
-                coast = z["id"] in ("oce-shore", "atl-island")
+                coast = z["id"] in coastal
                 temp = 30 if coast else 25
                 if t.date() > storm:
                     temp = 18 if t.hour < 9 and not coast else 28
                 rec[t] = {"snow": 0.0, "ice": 0.0, "rain": 0.0, "temp": temp}
                 t += dt.timedelta(hours=1)
             for k in range(8):   # snow from 11 PM to 7 AM
-                rec[h(storm, -1 + k)]["snow"] = snow_by_zone[z["id"]] * f / 8
-                rec[h(storm, -1 + k)]["ice"] = ice_by_zone.get(z["id"], 0) * f / 8
+                rec[h(storm, -1 + k)]["snow"] = snow_at(z) * f / 8
+                rec[h(storm, -1 + k)]["ice"] = ice_at(z) * f / 8
             for k in range(4):   # light clipper before dawn
                 rec[h(clipper, 2 + k)]["snow"] = 1.1 * f / 4
             members[label] = rec
@@ -334,7 +334,25 @@ def geo():
                     for x, y in pts:
                         box = [min(box[0], x), min(box[1], y), max(box[2], x), max(box[3], y)]
         counties.append({"fips": fips, "name": f["properties"]["NAME"], "active": fips in cfg["counties"], "d": d})
-    pts = {z["id"]: proj(z["lon"], z["lat"]) for z in cfg["zones"]}
+    pts = {z["id"]: list(proj(z["lon"], z["lat"])) for z in cfg["zones"]}
+    # Pins are 28 units wide: nudge apart any that would overlap (the forecast point itself doesn't move).
+    for _ in range(300):
+        moved = False
+        for a in pts:
+            for b in pts:
+                if a < b:
+                    (ax, ay), (bx, by) = pts[a], pts[b]
+                    dx, dy = bx - ax, by - ay
+                    d = math.hypot(dx, dy) or 0.01
+                    if d < 35:
+                        push = (35 - d) / 2 + 0.1
+                        ux, uy = dx / d, dy / d
+                        pts[a] = [ax - ux * push, ay - uy * push]
+                        pts[b] = [bx + ux * push, by + uy * push]
+                        moved = True
+        if not moved:
+            break
+    pts = {k: [round(x, 1), round(y, 1)] for k, (x, y) in pts.items()}
     return {"counties": counties, "active_box": box, "points": pts}
 
 

@@ -194,6 +194,7 @@ footer p{margin:0 0 6px;max-width:80ch}
     <div><h2>Reported closings come from district websites</h2>
       <p>About every 30 minutes from 4 AM to 11 PM, the site reads the home page of each public school district in the four counties, 124 in all, looking for a posted closing, delayed opening, early dismissal or virtual day. Districts that post alerts in a pop-up also get their alert read directly.</p>
       <p>To count, a notice has to say what is happening, which day, and a weather reason. If it gives no reason, it counts only when the forecast shows snow or ice there that day. That keeps holidays, staff days and "in case of bad weather" pages out.</p>
+      <p>Each area is a set of whole towns. A district shows up in every area where its students live, so a regional high school like Rancocas Valley or Lenape appears under each of its towns, and a high school that takes students from a nearby town is listed there too.</p>
       <p>Automatic reading can miss a notice or catch it late, and some sites block automatic visitors. Every report links to the district's own website, which is always the final word.</p></div>
     <div><div class="ex"><p><b>Counts:</b> "Due to the snow, all schools will be closed Monday, January 26."</p></div>
       <div class="ex"><p><b>Counts if the forecast shows snow that day:</b> "All schools will have a 2-hour delay on Tuesday, January 27."</p></div>
@@ -231,18 +232,18 @@ const ink = v => v >= 9 ? '#fff' : v === 0 ? 'var(--ink)' : '#0f1d2b';
 const ICE = 25, STEEP = 3, DELAY = 0.4;
 const prob = (e, t) => e <= 0 ? 0 : e ** STEEP / (e ** STEEP + t ** STEEP);
 const ZONES = [
-  ['Atlantic City & island towns', 2], ['Galloway & Egg Harbor Twp', 2.25], ['Hammonton, Buena & Mays Landing', 2.5],
-  ['River towns (Burlington, Bordentown, Willingboro)', 3], ['Moorestown to Medford', 3], ['Pinelands & Fort Dix area', 2.5],
-  ['Cherry Hill & inner towns', 3], ['Gloucester Twp & Voorhees', 2.75], ['Winslow & Waterford', 2.5],
-  ['Lakewood, Jackson & Brick', 3], ['Toms River & Manchester', 2.75], ['Barnegat to Little Egg Harbor', 2.5], ['Long Beach Island & barrier towns', 2]
+  ["Atlantic City & island towns", 2], ["Pleasantville to Somers Point", 2.25], ["Galloway, Absecon & Port Republic", 2.25], ["Mays Landing, Egg Harbor City & Mullica", 2.5], ["Hammonton, Folsom & Buena", 2.5], ["Weymouth, Estell Manor & Corbin City", 2.5],
+  ["River towns, Palmyra to Florence", 3], ["Moorestown, Mount Laurel & Marlton", 3], ["Mount Holly & Rancocas Valley towns", 3], ["Medford, Shamong & Tabernacle", 2.75], ["Bordentown, farm towns & Joint Base", 2.75], ["Pemberton & the Pinelands", 2.5],
+  ["Camden, Pennsauken & Gloucester City", 3], ["Cherry Hill, Haddonfield & Collingswood", 3], ["Haddon Heights to Runnemede", 3], ["Voorhees, Berlin & Sterling towns", 2.75], ["Gloucester Twp, Lindenwold & Pine Hill", 2.75], ["Winslow, Waterford & Chesilhurst", 2.5],
+  ["Jackson & Plumsted", 3], ["Lakewood & Brick", 3], ["Point Pleasant, Bay Head & Mantoloking", 2.5], ["Manchester & Lakehurst", 2.75], ["Toms River & Berkeley", 2.75], ["Lavallette & Seaside", 2], ["Lacey, Waretown & Barnegat", 2.5], ["Stafford, Little Egg Harbor & Tuckerton", 2.5], ["Long Beach Island", 2]
 ];
-const COUNTY = ['Atlantic', 'Atlantic', 'Atlantic', 'Burlington', 'Burlington', 'Burlington', 'Camden', 'Camden', 'Camden', 'Ocean', 'Ocean', 'Ocean', 'Ocean'];
+const COUNTY = ["Atlantic", "Atlantic", "Atlantic", "Atlantic", "Atlantic", "Atlantic", "Burlington", "Burlington", "Burlington", "Burlington", "Burlington", "Burlington", "Camden", "Camden", "Camden", "Camden", "Camden", "Camden", "Ocean", "Ocean", "Ocean", "Ocean", "Ocean", "Ocean", "Ocean", "Ocean", "Ocean"];
 const PRESETS = [
-  ['Classic overnight storm', {area: 6, snow: 4, day: 0, ice: 0, temp: 26}],
-  ['Light dusting', {area: 6, snow: 1, day: 0, ice: 0, temp: 30}],
+  ['Classic overnight storm', {area: 13, snow: 4, day: 0, ice: 0, temp: 26}],
+  ['Light dusting', {area: 13, snow: 1, day: 0, ice: 0, temp: 30}],
   ['Icy morning at the shore', {area: 0, snow: 0.5, day: 0, ice: 0.06, temp: 31}],
-  ['Snow starts at 10 AM', {area: 4, snow: 0, day: 4, ice: 0, temp: 29}],
-  ['Bitter cold, 3 inches', {area: 5, snow: 3, day: 0, ice: 0, temp: 14}]
+  ['Snow starts at 10 AM', {area: 7, snow: 0, day: 4, ice: 0, temp: 29}],
+  ['Bitter cold, 3 inches', {area: 11, snow: 3, day: 0, ice: 0, temp: 14}]
 ];
 const inputs = ['area', 'snow', 'day', 'ice', 'temp'];
 const fmtIn = v => (+v).toFixed(v % 1 ? (String(v).split('.')[1].length > 1 ? 2 : 1) : 0) + '"';

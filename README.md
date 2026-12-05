@@ -9,7 +9,7 @@ Burlington, Camden, Ocean and Atlantic counties.
 |---|---|
 | `index.html` | Forecast page: day picker, closing/delay switch, map, area list, 7-day table, "my area" star |
 | `how-it-works.html` | Plain-language explainer with a live "make your own storm" calculator |
-| `zones.json` | The 13 school areas: towns, forecast point, tipping point (`t50`), breaks. **Edit this to tune or expand.** |
+| `zones.json` | The 27 school areas: every town in each, forecast point (average of its towns' Census centers), tipping point (`t50`), breaks. **Edit this to tune or expand.** |
 | `build_index.py` | Pulls the forecasts and writes `data.json` |
 | `check_closings.py` | Reads district websites for posted closings and writes `status.json` |
 | `districts.json` | The 124 districts: area, website |
@@ -31,7 +31,7 @@ Updates: `.github/workflows/update.yml` runs every hour from about 4 AM to 11 PM
 
 ## Reported closings
 
-- `districts.json`: the 124 public districts in the four counties (NCES directory, 2022), each with its area (nearest zone point in its county) and website. `"auto": false` = listed but not read automatically (KIPP and Mastery use network-wide websites).
+- `districts.json`: the 124 public districts in the four counties (NCES directory, 2022), each with its website, `towns` (from Census school district boundaries: elementary, high school or K-12), `also_from` (towns it takes students from by sending-receiving agreement, or towns with no schools of their own), `zones` (every area those towns are in) and `zone` (the area with most of its own towns). `"auto": false` = listed but not read automatically (KIPP and Mastery use network-wide websites).
 - `check_closings.py` reads each home page (and, for Apptegy sites, their `alert_banners` feed, since those alerts load by JavaScript) and writes `status.json`.
 - A notice counts when one sentence says what (closed, delayed opening, early dismissal, virtual) and when (a date, weekday, today/tomorrow), and there's a weather reason — or no reason but the forecast shows snow/ice for that area that day. Holidays, staff days and policy pages are filtered out.
 - Home backup: about 40 sites (all Finalsite, two WordPress) refuse GitHub's servers. `mac_check.sh` runs the same check from a home computer (pm2 job `nj-closings`, :22 and :52 past each hour, 4 AM–11 PM) in its own clone (`~/.nj-closings-runner`) and pushes `status.json`; that push starts the workflow. A site a run can't read keeps its last good result for 90 minutes (`seen` in `status.json`), so the page shows all sites while the home check is running.

@@ -121,6 +121,7 @@ footer p{margin:0 0 6px;max-width:80ch}
 .k.closed{background:#dc3a30;color:#fff}.k.delayed{background:#ffd43b;color:#1b1400}.k.early{background:#ff8f3a;color:#1b1400}.k.virtual{background:#82bae5;color:#0f1d2b}.k.none{background:transparent;color:var(--soft);border:1px solid var(--line);font-weight:600}
 .dl{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
 .dl li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+.dl li small{display:block;color:var(--soft);font-size:12px;line-height:1.35}
 .reps{display:grid;gap:10px;margin-top:6px}
 .reps{align-items:start}
 .repg{background:var(--panel);border-radius:12px;padding:0 14px}
@@ -227,7 +228,8 @@ const ORDER = ['closed', 'virtual', 'delayed', 'early'];
 const SAY = {closed: n => `${n} closed`, virtual: n => `${n} virtual`, delayed: n => `${n} delayed`, early: n => `${n} early dismissal${n > 1 ? 's' : ''}`};
 const dist = id => districts.find(x => x.id === id);
 const reportsFor = k => { const src = data.sample ? data.reports : status && status.reports; return ((src && src[data.days[k].date]) || []).filter(r => dist(r.id)); };
-const zoneReports = (z, k) => reportsFor(k).filter(r => dist(r.id).zone === z);
+const inZone = (x, z) => (x.zones || [x.zone]).includes(z);
+const zoneReports = (z, k) => reportsFor(k).filter(r => inZone(dist(r.id), z));
 const summary = list => { const c = {}; list.forEach(r => c[r.type] = (c[r.type] || 0) + 1); return ORDER.filter(t => c[t]).map(t => SAY[t](c[t])).join(', '); };
 const topKind = list => ORDER.find(t => list.some(r => r.type === t));
 try { mine = localStorage.getItem('njsci-mine'); } catch (e) {}
@@ -273,7 +275,7 @@ function drawMap() {
     const mx = Math.max(0, ...cfg.zones.filter(z => z.county === c.fips).map(z => val(z.id, day) ?? 0));
     return `<path class="act" d="${c.d}" fill="${mx ? `color-mix(in srgb, ${COL[mx]} 38%, var(--land))` : 'var(--land)'}"/>`;
   }).join('');
-  const labels = [['Burlington', -74.60, 39.735], ['Ocean', -74.33, 39.83], ['Atlantic', -74.70, 39.475], ['Camden', -75.10, 39.86]]
+  const labels = [['Burlington', -74.60, 39.735], ['Ocean', -74.33, 39.83], ['Atlantic', -74.70, 39.475], ['Camden', -74.94, 39.655]]
     .map(([t, lon, lat]) => { const [x, y] = P(lon, lat); return `<text class="cl" x="${x}" y="${y}" text-anchor="middle">${t}</text>`; }).join('');
   const [sx, sy] = P(-74.15, 39.42);
   const pins = cfg.zones.map(z => {
@@ -304,14 +306,17 @@ function detail(z) {
 }
 
 function districtList(z) {
-  const ds = districts.filter(x => x.zone === z.id);
+  const here = new Set(z.towns.split(', '));
+  const ds = districts.filter(x => inZone(x, z.id)).sort((a, b) => (b.towns.some(t => here.has(t)) - a.towns.some(t => here.has(t))) || a.name.localeCompare(b.name));
   if (!ds.length) return '';
   const rm = Object.fromEntries(reportsFor(day).map(r => [r.id, r]));
   const failed = new Set(data.sample || !status ? [] : status.failed.map(f => f.id));
   const rows = ds.map(x => {
     const r = rm[x.id];
     const tag = r ? `<span class="k ${r.type}">${KIND[r.type][0]}</span>` : x.auto === false ? '<span class="k none">Not checked automatically</span>' : !x.url ? '<span class="k none">No website on file</span>' : failed.has(x.id) ? '<span class="k none">Site not readable</span>' : status || data.sample ? '<span class="k none">Nothing posted</span>' : '';
-    return `<li><span>${x.url ? `<a href="${esc(x.url)}">${esc(x.name)}</a>` : esc(x.name)}</span>${tag}</li>`;
+    const from = x.towns.some(t => here.has(t)) ? '' : (x.also_from || []).filter(t => here.has(t));
+    const note = from ? `<small>takes students from ${esc(join(from))}</small>` : x.towns.length > 1 ? `<small>${esc(join(x.towns))}</small>` : '';
+    return `<li><span>${x.url ? `<a href="${esc(x.url)}">${esc(x.name)}</a>` : esc(x.name)}${note}</span>${tag}</li>`;
   }).join('');
   return `<p style="font-size:13px;color:var(--soft);margin:14px 0 0">School districts in this area (${ds.length}), as posted on their websites for ${esc(data.days[day].label)}:</p><ul class="dl">${rows}</ul>`;
 }
