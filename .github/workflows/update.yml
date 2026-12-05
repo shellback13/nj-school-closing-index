@@ -64,5 +64,16 @@ jobs:
         with:
           path: .
 
+      # GitHub Pages now and then refuses a deploy on its side ("Deployment failed, try again
+      # later", or the artifact lookup fails). Try once more a minute later before failing the run.
       - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Wait before trying the deploy again
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+
+      - id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
