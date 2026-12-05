@@ -105,7 +105,7 @@ footer p{margin:0 0 6px;max-width:80ch}
     <p>The index turns a weather forecast into one plain number: the chance, from 0 to 10, that schools close. It looks at how much snow or ice falls, when it falls, how cold it is when buses roll, and how much it usually takes to close schools where you live. Try it below, then read how each piece works.</p>
   </div>
 </header>
-<div class="toc"><a href="#try">Try it</a><a href="#scale">The 0 to 10 scale</a><a href="#models">Eight forecasts</a><a href="#timing">Timing</a><a href="#ice">Ice</a><a href="#tipping">Tipping points</a><a href="#delay">Delays</a><a href="#cold">Cold mornings</a><a href="#sure">How sure</a><a href="#limits">What it can't know</a></div>
+<div class="toc"><a href="#try">Try it</a><a href="#scale">The 0 to 10 scale</a><a href="#models">Eight forecasts</a><a href="#timing">Timing</a><a href="#ice">Ice</a><a href="#tipping">Tipping points</a><a href="#delay">Delays</a><a href="#cold">Cold mornings</a><a href="#sure">How sure</a><a href="#reports">Reported closings</a><a href="#limits">What it can't know</a></div>
 
 <main>
   <section class="band" id="try">
@@ -190,6 +190,16 @@ footer p{margin:0 0 6px;max-width:80ch}
     <div class="conf"><div><b>High</b><span>Tomorrow or the next day, and the forecasts agree.</span></div><div><b>Medium</b><span>Three to five days out, or the forecasts partly disagree.</span></div><div><b>Low</b><span>Six or seven days out, or the forecasts are split. Watch for changes.</span></div></div>
   </section>
 
+  <section class="band sec" id="reports">
+    <div><h2>Reported closings come from district websites</h2>
+      <p>Every hour from about 4 AM to 11 PM, the site reads the home page of each public school district in the four counties, 124 in all, looking for a posted closing, delayed opening, early dismissal or virtual day. Districts that post alerts in a pop-up also get their alert read directly.</p>
+      <p>To count, a notice has to say what is happening, which day, and a weather reason. If it gives no reason, it counts only when the forecast shows snow or ice there that day. That keeps holidays, staff days and "in case of bad weather" pages out.</p>
+      <p>Automatic reading can miss a notice or catch it late, and some sites block automatic visitors. Every report links to the district's own website, which is always the final word.</p></div>
+    <div><div class="ex"><p><b>Counts:</b> "Due to the snow, all schools will be closed Monday, January 26."</p></div>
+      <div class="ex"><p><b>Counts if the forecast shows snow that day:</b> "All schools will have a 2-hour delay on Tuesday, January 27."</p></div>
+      <div class="ex"><p><b>Doesn't count:</b> "Schools closed for winter recess, Dec 24 to Jan 1" or "In the event of inclement weather, schools may have a delayed opening."</p></div></div>
+  </section>
+
   <section class="band sec" id="limits">
     <div><h2>What it can't know</h2>
       <p>The index only knows the weather. A superintendent also weighs things no forecast can see.</p></div>
@@ -206,7 +216,7 @@ footer p{margin:0 0 6px;max-width:80ch}
 <footer class="band">
   <div class="wrap">
     <p><b>Not an official announcement.</b> Only your school district can close or delay school. Always check its website, app or phone alerts.</p>
-    <p>Forecast data from Open-Meteo (GFS, HRRR, RRFS, ECMWF, AIFS, ICON, GEM) and the National Weather Service, Mount Holly office. Refreshed seven times a day, from about 4:30 AM to 10:30 PM. <a href="index.html">Back to the forecast</a></p>
+    <p>Forecast data from Open-Meteo (GFS, HRRR, RRFS, ECMWF, AIFS, ICON, GEM) and the National Weather Service, Mount Holly office. Refreshed every hour, from about 4 AM to 11 PM. <a href="index.html">Back to the forecast</a></p>
   </div>
 </footer>
 

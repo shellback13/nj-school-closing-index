@@ -116,6 +116,26 @@ td.sel button{box-shadow:0 0 0 2px var(--ink)}
 footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
 footer p{margin:0 0 6px;max-width:80ch}
 .err{background:var(--panel);padding:16px;border-radius:12px}
+.rep{display:block;font-size:13px;font-weight:800;margin-top:3px}
+.k{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 8px;white-space:nowrap;line-height:1.4}
+.k.closed{background:#dc3a30;color:#fff}.k.delayed{background:#ffd43b;color:#1b1400}.k.early{background:#ff8f3a;color:#1b1400}.k.virtual{background:#82bae5;color:#0f1d2b}.k.none{background:transparent;color:var(--soft);border:1px solid var(--line);font-weight:600}
+.dl{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
+.dl li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+.reps{display:grid;gap:10px;margin-top:6px}
+.reps{align-items:start}
+.repg{background:var(--panel);border-radius:12px;padding:0 14px}
+.repg summary{cursor:pointer;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:12px 0;min-height:44px;align-items:center}
+.repg summary span{font-size:14px;color:var(--soft)}
+.repg ul{list-style:none;margin:0;padding:0 0 8px}
+.repg ul{columns:2 340px;column-gap:28px}
+.repg li{break-inside:avoid;border-top:1px solid var(--line);padding:9px 0;font-size:14px}
+.repg li .k{margin-right:8px;vertical-align:1px}
+.repg li b{line-height:1.3}
+.repg li small{display:block;color:var(--soft);font-size:13px}
+.repg q{display:block;font-size:13px;margin-top:3px;quotes:none;color:var(--soft);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.empty{background:var(--panel);border-radius:12px;padding:14px 16px;margin:6px 0 0;max-width:none}
+.map .tag rect{stroke:var(--bg);stroke-width:2}
+.map .tag text{font-size:11px;font-weight:800;text-anchor:middle;dominant-baseline:central}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.mapbox{position:static}}
 @media(max-width:600px){.zdet{padding-left:4px}.how{grid-template-columns:minmax(0,1fr)}.zw{display:none}.legend span{font-size:12px}}
 @media(prefers-reduced-motion:no-preference){.map .pin circle,.badge,td button{transition:fill .35s,background-color .35s}}
@@ -132,6 +152,7 @@ footer p{margin:0 0 6px;max-width:80ch}
     <h1 id="headline">Loading the latest forecast</h1>
     <p class="lede">Each number is the chance, from 0 to 10, that snow or ice closes public schools in that area. 0 means almost no chance. 10 means a closing is all but certain. Switch to <b>Delayed opening</b> for the chance of a late start instead.</p>
     <p class="meta" id="meta"></p>
+    <p class="meta" id="posted" hidden></p>
     <button class="sampleBtn" id="sampleBtn" type="button">Show a sample storm</button>
   </div>
 </header>
@@ -153,10 +174,18 @@ footer p{margin:0 0 6px;max-width:80ch}
           <svg class="map" id="map" role="img" aria-label="Map of the four counties with each school area's number"></svg>
           <div class="legend" id="legend"></div>
           <p><span>Open as normal</span><span>Toss-up</span><span>Very likely</span></p>
-          <p class="note">Tap a number or an area for the details. Faded counties are coming later.</p>
+          <p class="note">Tap a number or an area for the details. A letter beside a number means a district there has posted a <b>C</b>losing, <b>D</b>elayed opening, <b>E</b>arly dismissal or <b>V</b>irtual day. Faded counties are coming later.</p>
         </div>
         <div id="list"><p class="err">Loading…</p></div>
       </div>
+    </div>
+  </section>
+
+  <section class="band" style="padding-top:0">
+    <div class="wrap">
+      <h2 id="repTitle">Reported closings and delays</h2>
+      <p class="lede" id="repLede" style="color:var(--soft);margin-bottom:12px"></p>
+      <div id="reps"></div>
     </div>
   </section>
 
@@ -192,7 +221,15 @@ const WORD = ['Open as normal','Open as normal','Small chance','Small chance','S
 const ink = v => v >= 9 ? '#fff' : v === 0 ? 'var(--ink)' : '#0f1d2b';
 const chip = v => `background:${COL[v]};color:${ink(v)}`;
 const STAR = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="currentColor"/></svg>';
-let cfg, geo, live, sample, data, mode = 'i', day = 0, open = null, mine = null;
+let cfg, geo, live, sample, data, mode = 'i', day = 0, open = null, mine = null, status = null, districts = [];
+const KIND = {closed: ['Closed', 'C', '#dc3a30', '#fff'], virtual: ['Virtual day', 'V', '#82bae5', '#0f1d2b'], delayed: ['Delayed opening', 'D', '#ffd43b', '#1b1400'], early: ['Early dismissal', 'E', '#ff8f3a', '#1b1400']};
+const ORDER = ['closed', 'virtual', 'delayed', 'early'];
+const SAY = {closed: n => `${n} closed`, virtual: n => `${n} virtual`, delayed: n => `${n} delayed`, early: n => `${n} early dismissal${n > 1 ? 's' : ''}`};
+const dist = id => districts.find(x => x.id === id);
+const reportsFor = k => { const src = data.sample ? data.reports : status && status.reports; return ((src && src[data.days[k].date]) || []).filter(r => dist(r.id)); };
+const zoneReports = (z, k) => reportsFor(k).filter(r => dist(r.id).zone === z);
+const summary = list => { const c = {}; list.forEach(r => c[r.type] = (c[r.type] || 0) + 1); return ORDER.filter(t => c[t]).map(t => SAY[t](c[t])).join(', '); };
+const topKind = list => ORDER.find(t => list.some(r => r.type === t));
 try { mine = localStorage.getItem('njsci-mine'); } catch (e) {}
 
 const dateOf = d => { const [y, m, dd] = d.date.split('-').map(Number); return new Date(y, m - 1, dd); };
@@ -241,7 +278,9 @@ function drawMap() {
   const [sx, sy] = P(-74.15, 39.42);
   const pins = cfg.zones.map(z => {
     const [x, y] = geo.points[z.id], v = val(z.id, day) ?? 0;
-    return `<g class="pin${open === z.id ? ' sel' : ''}" data-z="${z.id}" tabindex="0" role="button" aria-label="${esc(z.name)}: ${v} out of 10"><circle cx="${x}" cy="${y}" r="14" fill="${COL[v]}"/><text class="num" x="${x}" y="${y + 1}" fill="${ink(v)}">${v}</text></g>`;
+    const t = topKind(zoneReports(z.id, day)), K = t && KIND[t];
+    const tag = K ? `<g class="tag"><rect x="${x + 7}" y="${y - 22}" width="15" height="15" rx="3" fill="${K[2]}"/><text x="${x + 14.5}" y="${y - 14}" fill="${K[3]}">${K[1]}</text></g>` : '';
+    return `<g class="pin${open === z.id ? ' sel' : ''}" data-z="${z.id}" tabindex="0" role="button" aria-label="${esc(z.name)}: ${v} out of 10${K ? ', ' + K[0] + ' reported' : ''}"><circle cx="${x}" cy="${y}" r="14" fill="${COL[v]}"/><text class="num" x="${x}" y="${y + 1}" fill="${ink(v)}">${v}</text>${tag}</g>`;
   }).join('');
   svg.innerHTML = shapes + labels + `<text class="sea" x="${sx}" y="${sy}">Atlantic Ocean</text>` + pins;
 }
@@ -261,7 +300,36 @@ function detail(z) {
   </div>
   <p>Tipping point here: about <b>${z.t50}"</b> of overnight snow makes a closing a 50/50 call. Confidence: <b>${esc(r.conf)}</b>.</p>
   <p style="font-size:13px;color:var(--soft);margin-bottom:6px">Overnight snow by forecast (noon the day before to 8 AM):</p>
-  <div class="mem">${mem}</div>`;
+  <div class="mem">${mem}</div>${districtList(z)}`;
+}
+
+function districtList(z) {
+  const ds = districts.filter(x => x.zone === z.id);
+  if (!ds.length) return '';
+  const rm = Object.fromEntries(reportsFor(day).map(r => [r.id, r]));
+  const failed = new Set(data.sample || !status ? [] : status.failed.map(f => f.id));
+  const rows = ds.map(x => {
+    const r = rm[x.id];
+    const tag = r ? `<span class="k ${r.type}">${KIND[r.type][0]}</span>` : x.auto === false ? '<span class="k none">Not checked automatically</span>' : !x.url ? '<span class="k none">No website on file</span>' : failed.has(x.id) ? '<span class="k none">Site not readable</span>' : status || data.sample ? '<span class="k none">Nothing posted</span>' : '';
+    return `<li><span>${x.url ? `<a href="${esc(x.url)}">${esc(x.name)}</a>` : esc(x.name)}</span>${tag}</li>`;
+  }).join('');
+  return `<p style="font-size:13px;color:var(--soft);margin:14px 0 0">School districts in this area (${ds.length}), as posted on their websites for ${esc(data.days[day].label)}:</p><ul class="dl">${rows}</ul>`;
+}
+
+function drawReports() {
+  const d = data.days[day], list = reportsFor(day).map(r => ({r, x: dist(r.id)}));
+  const cn = f => cfg.counties[f];
+  list.sort((a, b) => cn(a.x.county).localeCompare(cn(b.x.county)) || ORDER.indexOf(a.r.type) - ORDER.indexOf(b.r.type) || a.x.name.localeCompare(b.x.name));
+  $('#repTitle').textContent = `Reported closings and delays, ${d.label}`;
+  $('#repLede').textContent = data.sample ? 'Sample reports, made up like the storm.' : status
+    ? `Checked ${status.read} of ${status.sites} district websites at ${status.checked_label} ET, every hour. Automatic reports can be wrong or late, so always confirm with your district.`
+    : 'District websites have not been checked yet.';
+  const groups = Object.keys(cfg.counties).map(f => [f, list.filter(e => e.x.county === f)]).filter(g => g[1].length);
+  const row = ({r, x}) => `<li><span class="k ${r.type}">${KIND[r.type][0]}</span><b>${x.url || r.url ? `<a href="${esc(r.url || x.url)}">${esc(x.name)}</a>` : esc(x.name)}</b><small>${esc(zone(x.zone).name)}${r.auto ? '' : ', entered by hand'}</small>${r.text ? `<q>${esc(r.text)}</q>` : ''}</li>`;
+  $('#reps').innerHTML = list.length ? `<div class="reps">${groups.map(([f, g]) => `<details class="repg"${list.length <= 16 ? ' open' : ''}><summary><b>${esc(cn(f))} County</b><span>${esc(summary(g.map(e => e.r)))}</span></summary><ul>${g.map(row).join('')}</ul></details>`).join('')}</div>`
+    : `<p class="empty">${d.off ? 'No school this day.' : 'No closings or delays posted for this day yet.'}</p>`;
+  const p = $('#posted'), s = summary(list.map(x => x.r));
+  p.hidden = !s; p.textContent = s ? `Already posted by districts for ${d.label}: ${s}.` : '';
 }
 
 function drawList() {
@@ -270,7 +338,7 @@ function drawList() {
       const v = val(z.id, day) ?? 0, isOpen = open === z.id;
       return `<div class="zrow"><div class="zline">
         <button type="button" class="zbtn" data-z="${z.id}" aria-expanded="${isOpen}"><span class="badge" style="${chip(v)}">${v}</span>
-        <span class="zt"><b>${esc(z.name)}</b><small>${esc(z.towns)}</small></span><span class="zw">${WORD[v]}</span></button>
+        <span class="zt"><b>${esc(z.name)}</b><small>${esc(z.towns)}</small>${zoneReports(z.id, day).length ? `<span class="rep">${summary(zoneReports(z.id, day))} reported</span>` : ''}</span><span class="zw">${WORD[v]}</span></button>
         <button type="button" class="star" data-star="${z.id}" aria-pressed="${mine === z.id}" aria-label="Make ${esc(z.name)} my area">${STAR}</button></div>
         ${isOpen ? `<div class="zdet">${detail(z)}</div>` : ''}</div>`;
     }).join('')).join('');
@@ -302,8 +370,8 @@ function render() {
   $('#mDelay').setAttribute('aria-pressed', mode === 'd');
   $('#banner').hidden = !data.sample;
   $('#sampleBtn').hidden = !!data.sample || !sample;
-  $('#meta').textContent = `Updated ${data.run} ET. Refreshed seven times a day from ${data.sources.length} forecasts.`;
-  drawDays(); drawMap(); drawList(); drawMine(); drawWeek();
+  $('#meta').textContent = `Updated ${data.run} ET. Refreshed every hour from ${data.sources.length} forecasts.`;
+  drawDays(); drawMap(); drawList(); drawMine(); drawReports(); drawWeek();
 }
 
 function firstSchoolDay() { const k = data.days.findIndex(d => !d.off); return k < 0 ? 0 : k; }
@@ -329,6 +397,7 @@ const load = f => fetch(f, {cache: 'no-store'}).then(r => { if (!r.ok) throw new
 Promise.all([load('zones.json'), load('geo.json'), load('data.json')]).then(([c, g, d]) => {
   cfg = c; geo = g; live = d; use(live);
   load('sample.json').then(s => { sample = s; render(); }).catch(() => {});
+  Promise.all([load('districts.json'), load('status.json').catch(() => null)]).then(([ds, st]) => { districts = ds; status = st; render(); }).catch(() => {});
 }).catch(() => { $('#headline').textContent = 'The forecast could not be loaded'; $('#list').innerHTML = '<p class="err">Try again in a minute. If it keeps happening, the data files are missing.</p>'; });
 }
 </script>

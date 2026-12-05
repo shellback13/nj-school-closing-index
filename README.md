@@ -11,6 +11,8 @@ Burlington, Camden, Ocean and Atlantic counties.
 | `how-it-works.html` | Plain-language explainer with a live "make your own storm" calculator |
 | `zones.json` | The 13 school areas: towns, forecast point, tipping point (`t50`), breaks. **Edit this to tune or expand.** |
 | `build_index.py` | Pulls the forecasts and writes `data.json` |
+| `check_closings.py` | Reads district websites for posted closings and writes `status.json` |
+| `districts.json` | The 124 districts: area, website |
 | `data.json` | Live forecast the page reads |
 | `sample.json` | Made-up storm for the "Show a sample storm" button (`--sample`) |
 | `geo.json` | Map shapes (built once from `nj-counties.geojson`, Census TIGERweb) |
@@ -25,7 +27,16 @@ python3 build_index.py --geo      # map shapes    -> geo.json (after adding coun
 
 Preview locally: `python3 -m http.server 8795`, then open http://localhost:8795.
 
-Updates: `.github/workflows/update.yml` runs the build on GitHub seven times a day (about 4:30 AM to 10:30 PM Eastern) and commits the new data; GitHub Pages serves the site from `main`.
+Updates: `.github/workflows/update.yml` runs every hour from about 4 AM to 11 PM Eastern: the forecast build, then `check_closings.py`; it commits the new data and deploys GitHub Pages from `main`.
+
+## Reported closings
+
+- `districts.json`: the 124 public districts in the four counties (NCES directory, 2022), each with its area (nearest zone point in its county) and website. `"auto": false` = listed but not read automatically (KIPP and Mastery use network-wide websites).
+- `check_closings.py` reads each home page (and, for Apptegy sites, their `alert_banners` feed, since those alerts load by JavaScript) and writes `status.json`.
+- A notice counts when one sentence says what (closed, delayed opening, early dismissal, virtual) and when (a date, weekday, today/tomorrow), and there's a weather reason — or no reason but the forecast shows snow/ice for that area that day. Holidays, staff days and policy pages are filtered out.
+- Tested against 233 real past alert banners from the 24 Apptegy districts.
+- Fix a wrong or missed report in `closings_manual.json`:
+  `{"add": [{"date": "2027-01-26", "id": "3402940", "type": "closed", "note": "...", "url": "..."}], "remove": [{"date": "...", "id": "..."}]}`
 
 ## Scoring (keep in step with how-it-works.html)
 

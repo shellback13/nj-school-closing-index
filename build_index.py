@@ -291,6 +291,30 @@ def made_up_storm(cfg, now):
     return out
 
 
+def made_up_reports(out):
+    """Sample district reports that follow the sample storm's numbers."""
+    path = HERE / "districts.json"
+    if not path.exists():
+        return {}
+    districts = json.loads(path.read_text())
+    reports = {}
+    for k, day in enumerate(out["days"]):
+        if day["off"]:
+            continue
+        for n, d in enumerate(districts):
+            r = out["zones"][d["zone"]][k]
+            if not r or d.get("auto") is False:
+                continue
+            roll = (n * 37 + k * 11) % 10          # spread decisions out, the same every run
+            kind = "closed" if roll < r["i"] else "delayed" if roll < r["i"] + r["d"] else None
+            if kind and roll % 4:                   # some districts haven't posted yet
+                text = ("All schools will be closed due to the snow." if kind == "closed"
+                        else "All schools will open on a two-hour delayed opening due to road conditions.")
+                reports.setdefault(day["date"], []).append(
+                    {"id": d["id"], "type": kind, "text": "Sample: " + text, "url": d["url"], "auto": True})
+    return reports
+
+
 def geo():
     src = json.loads((HERE / "nj-counties.geojson").read_text())
     cfg = json.loads((HERE / "zones.json").read_text())
@@ -326,7 +350,9 @@ def main():
         write("geo.json", geo())
         return
     if "--sample" in sys.argv:
-        write("sample.json", build(cfg, made_up_storm(cfg, now), now, sample=True))
+        out = build(cfg, made_up_storm(cfg, now), now, sample=True)
+        out["reports"] = made_up_reports(out)
+        write("sample.json", out)
         return
     members_by_zone = open_meteo(cfg["zones"])
     for z, members in zip(cfg["zones"], members_by_zone):

@@ -2,10 +2,8 @@ name: Update forecast
 
 on:
   schedule:
-    # Times in UTC. Eastern Standard Time = UTC-5:
-    # 4:30 AM, 7 AM, 11 AM, 2 PM, 5 PM, 8 PM, 10:30 PM ET
-    - cron: "30 3,9 * * *"
-    - cron: "0 1,12,16,19,22 * * *"
+    # Every hour from about 4 AM to 11 PM Eastern (times in UTC; EST = UTC-5)
+    - cron: "7 0-4,9-23 * * *"
   push:
     branches: [main]
   workflow_dispatch: {}
@@ -38,11 +36,15 @@ jobs:
           python3 build_index.py
           python3 build_index.py --sample
 
+      - name: Check district websites for closings
+        continue-on-error: true
+        run: python3 check_closings.py
+
       - name: Save new data to the repo
         run: |
           git config user.name "forecast-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json sample.json
+          git add data.json sample.json status.json
           if git diff --cached --quiet; then
             echo "No changes"
           else
