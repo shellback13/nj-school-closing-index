@@ -7,7 +7,7 @@
 //   TIPS: one or more tip links, e.g. {label: 'Buy me a coffee', url: 'https://buymeacoffee.com/…'}.
 // Leave either empty and that part stays hidden.
 const SITE = {
-  FEEDBACK_KEY: '',
+  FEEDBACK_KEY: 'e6941112-62a4-47fc-a8a1-38340228f4ff',
   TIPS: [],
 };
 
