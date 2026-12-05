@@ -11,7 +11,7 @@ Burlington, Camden, Ocean and Atlantic counties.
 | `how-it-works.html` | Plain-language explainer with a live "make your own storm" calculator |
 | `zones.json` | The 27 school areas: every town in each, forecast point (average of its towns' Census centers), tipping point (`t50`), breaks. **Edit this to tune or expand.** |
 | `build_index.py` | Pulls the forecasts and writes `data.json` |
-| `extras.js` | Share button (area links like `index.html#bur-mtholly`), suggestion/problem form, tip jar. Set `FEEDBACK_KEY` (Web3Forms) and `TIPS` at the top; empty = hidden. Add `?setup-preview` to the URL to see the form before it's set up. |
+| `extras.js` | Share button (area links like `index.html#bur-mtholly`), suggestion/problem form, tip jar. Set `FEEDBACK_KEY` (Web3Forms) and `TIPS` at the top; empty = hidden. Add `?setup-preview` to the URL to see the form before it's set up. After editing it, bump `?v=` on its `<script>` tag in both pages so browsers load the new copy. |
 | `check_closings.py` | Reads district websites for posted closings and writes `status.json` |
 | `districts.json` | The 124 districts: area, website |
 | `data.json` | Live forecast the page reads |

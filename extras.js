@@ -8,7 +8,10 @@
 // Leave either empty and that part stays hidden.
 const SITE = {
   FEEDBACK_KEY: 'e6941112-62a4-47fc-a8a1-38340228f4ff',
-  TIPS: [],
+  TIPS: [
+    {label: 'Tip with Venmo', url: 'https://venmo.com/u/Jeffb2517'},
+    {label: 'Tip with PayPal', url: 'https://paypal.me/jeffbeyerle'},
+  ],
 };
 
 (() => {
@@ -172,7 +175,9 @@ nav .xshare:hover{background:rgba(255,255,255,.24)}
 
   // ---------- Put the buttons on the page ----------
   const links = $('nav .links');
-  if (links) links.insertAdjacentHTML('beforeend', `<button type="button" class="xbtn xshare" data-share>${shareIcon}Share</button>`);
+  const chatIcon = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+  if (links) links.insertAdjacentHTML('beforeend', `<button type="button" class="xbtn xshare" data-share>${shareIcon}Share</button>` +
+    (canFeedback ? `<button type="button" class="xbtn xshare" data-feedback>${chatIcon}Feedback</button>` : ''));
 
   const footer = $('footer .wrap');
   if (footer) {
