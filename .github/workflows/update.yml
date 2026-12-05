@@ -49,7 +49,7 @@ jobs:
             echo "No changes"
           else
             git commit -m "Forecast update $(TZ=America/New_York date '+%a %b %-d %-I:%M %p ET')"
-            git pull --rebase --quiet && git push
+            git pull --rebase -X theirs --quiet && git push
           fi
 
       - uses: actions/configure-pages@v5

@@ -26,6 +26,7 @@ HERE = Path(__file__).resolve().parent
 TZ = ZoneInfo("America/New_York")
 UA = "Mozilla/5.0 (compatible; NJSchoolClosingIndex/1.0; +https://shellback13.github.io/nj-school-closing-index/)"
 DAYS_AHEAD = 3   # look for announcements for today and the next 3 days
+KEEP_MINUTES = 90  # a site this run can't read keeps its last good result this long
 
 KINDS = [  # the one written first in a sentence wins
     ("delayed", re.compile(r"\b(\d{2,3}[- ]?min(ute)?s?|one[- ]hour|two[- ]hour|three[- ]hour|[123][- ]?(hour|hr)s?)[- ]+(delay|delayed (opening|start|arrival))|\bdelayed (opening|start|arrival)s?\b|\bdelayed school opening\b|\blate (opening|start)\b", re.I)),
@@ -185,10 +186,29 @@ def main():
         return
     districts = [d for d in json.loads((HERE / "districts.json").read_text()) if d.get("url") and d.get("auto", True)]
     reports, failed, wintry = {}, [], load_wintry()
+    # Some sites refuse GitHub's servers but answer the home Mac (mac_check.sh).
+    # Both write status.json; a site one of them can't read keeps the other's
+    # recent result instead of showing as unreadable.
+    try:
+        prev = json.loads((HERE / "status.json").read_text())
+    except (OSError, ValueError):
+        prev = {}
+    prev_seen, last_seen = prev.get("seen", {}), {}
+    stamp = now.strftime("%Y-%m-%dT%H:%M")
     with concurrent.futures.ThreadPoolExecutor(16) as pool:
         for d, final, hits, err in pool.map(lambda x: check(x, now, wintry), districts):
             if err:
-                failed.append({"id": d["id"], "why": err})
+                when = prev_seen.get(d["id"])
+                if when and now - dt.datetime.fromisoformat(when) <= dt.timedelta(minutes=KEEP_MINUTES):
+                    last_seen[d["id"]] = when
+                    for day, items in prev.get("reports", {}).items():
+                        for x in items:
+                            if x["id"] == d["id"] and x.get("auto", True):
+                                reports.setdefault(day, []).append(x)
+                else:
+                    failed.append({"id": d["id"], "why": err})
+                continue
+            last_seen[d["id"]] = stamp
             seen = set()
             for day, kind, text in hits:
                 if day in seen:
@@ -211,10 +231,11 @@ def main():
         "checked": now.strftime("%Y-%m-%dT%H:%M"),
         "checked_label": now.strftime("%a ") + now.strftime("%-I:%M %p"),
         "sites": len(districts), "read": len(districts) - len(failed),
-        "failed": failed, "reports": reports,
+        "failed": failed, "reports": reports, "seen": last_seen,
     }
     (HERE / "status.json").write_text(json.dumps(out, separators=(",", ":")))
-    print(f"read {out['read']} of {out['sites']} sites; reports: " +
+    kept = sum(1 for v in last_seen.values() if v != stamp)
+    print(f"read {out['read']} of {out['sites']} sites ({kept} from an earlier check); reports: " +
           (", ".join(f"{k}: {len(v)}" for k, v in sorted(reports.items())) or "none"))
     for f in failed:
         print("  could not read", f["id"], f["why"])

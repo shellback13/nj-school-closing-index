@@ -322,7 +322,7 @@ function drawReports() {
   list.sort((a, b) => cn(a.x.county).localeCompare(cn(b.x.county)) || ORDER.indexOf(a.r.type) - ORDER.indexOf(b.r.type) || a.x.name.localeCompare(b.x.name));
   $('#repTitle').textContent = `Reported closings and delays, ${d.label}`;
   $('#repLede').textContent = data.sample ? 'Sample reports, made up like the storm.' : status
-    ? `Checked ${status.read} of ${status.sites} district websites at ${status.checked_label} ET, every hour. Automatic reports can be wrong or late, so always confirm with your district.`
+    ? `Checked ${status.read} of ${status.sites} district websites at ${status.checked_label} ET, about every 30 minutes. Automatic reports can be wrong or late, so always confirm with your district.`
     : 'District websites have not been checked yet.';
   const groups = Object.keys(cfg.counties).map(f => [f, list.filter(e => e.x.county === f)]).filter(g => g[1].length);
   const row = ({r, x}) => `<li><span class="k ${r.type}">${KIND[r.type][0]}</span><b>${x.url || r.url ? `<a href="${esc(r.url || x.url)}">${esc(x.name)}</a>` : esc(x.name)}</b><small>${esc(zone(x.zone).name)}${r.auto ? '' : ', entered by hand'}</small>${r.text ? `<q>${esc(r.text)}</q>` : ''}</li>`;

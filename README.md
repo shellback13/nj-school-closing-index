@@ -34,6 +34,7 @@ Updates: `.github/workflows/update.yml` runs every hour from about 4 AM to 11 PM
 - `districts.json`: the 124 public districts in the four counties (NCES directory, 2022), each with its area (nearest zone point in its county) and website. `"auto": false` = listed but not read automatically (KIPP and Mastery use network-wide websites).
 - `check_closings.py` reads each home page (and, for Apptegy sites, their `alert_banners` feed, since those alerts load by JavaScript) and writes `status.json`.
 - A notice counts when one sentence says what (closed, delayed opening, early dismissal, virtual) and when (a date, weekday, today/tomorrow), and there's a weather reason — or no reason but the forecast shows snow/ice for that area that day. Holidays, staff days and policy pages are filtered out.
+- Home backup: about 40 sites (all Finalsite, two WordPress) refuse GitHub's servers. `mac_check.sh` runs the same check from a home computer (pm2 job `nj-closings`, :22 and :52 past each hour, 4 AM–11 PM) in its own clone (`~/.nj-closings-runner`) and pushes `status.json`; that push starts the workflow. A site a run can't read keeps its last good result for 90 minutes (`seen` in `status.json`), so the page shows all sites while the home check is running.
 - Tested against 233 real past alert banners from the 24 Apptegy districts.
 - Fix a wrong or missed report in `closings_manual.json`:
   `{"add": [{"date": "2027-01-26", "id": "3402940", "type": "closed", "note": "...", "url": "..."}], "remove": [{"date": "...", "id": "..."}]}`
