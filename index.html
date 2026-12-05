@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NJ School Closing Index</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a parent or teacher checking the night before, calm and plain
+   IDEA a road-sign blue snow-day board: one answer up top, then each area's number like a closings list
+   PICTURE the four-county map with a numbered badge on every school area, coloured by the chance
+   COLOUR snow white ground, ink, sign blue band; chance scale ice blue to bus yellow to red
+   TYPE Overpass (highway-sign lettering) 800 for headings and numbers, 400 for text
+   LAYOUT laptop: answer across the top, map left and area list right, 7-day table below; phone: answer, map, list, table */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1520);--ink:light-dark(#0f1d2b,#e8f0f6);--soft:light-dark(#566676,#9fb1c1);--line:light-dark(#dde5ec,#22344a);--panel:light-dark(#f2f6f9,#112030);--land:light-dark(#dbe9f4,#1d3044);--off:light-dark(#f3f4f5,#0e1923);--band:light-dark(#0f4c8a,#0c3a69);--s0:light-dark(#e9eef2,#22344a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:#fff}
+nav{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin-bottom:clamp(18px,3vw,36px)}
+.brand{font-weight:800;font-size:18px;text-decoration:none;display:flex;gap:10px;align-items:center}
+.brand svg{flex:none}
+nav .links{display:flex;gap:6px;flex-wrap:wrap}
+nav .links a{padding:9px 14px;border-radius:8px;text-decoration:none;font-weight:600}
+nav .links a[aria-current]{background:#fff;color:var(--band)}
+nav .links a:not([aria-current]):hover{background:rgba(255,255,255,.14)}
+.where{margin:0 0 6px;font-weight:600;opacity:.85}
+h1{font-size:clamp(30px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:800;text-wrap:balance;max-width:22ch}
+.lede{margin:0;max-width:66ch;opacity:.92}
+.meta{margin:14px 0 0;font-size:14px;opacity:.85}
+.sampleBtn{margin-top:16px;background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6);border-radius:10px;padding:10px 16px;font:600 15px Overpass,sans-serif;cursor:pointer;min-height:44px}
+.sampleBtn:hover{background:rgba(255,255,255,.12)}
+.banner{background:#ffd43b;color:#1b1400;font-weight:600;padding:12px max(5vw,16px);text-align:center}
+.banner button{font:inherit;text-decoration:underline;background:none;border:0;color:inherit;cursor:pointer;padding:4px}
+.controls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:22px}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{font:600 15px Overpass,sans-serif;border:0;background:none;color:var(--ink);padding:10px 16px;border-radius:9px;cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x proximity}
+.days button{flex:none;scroll-snap-align:start;font:inherit;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px 10px;cursor:pointer;min-width:92px}
+.days button b{display:block;font-size:15px}
+.days button small{display:block;font-size:13px;color:var(--soft)}
+.days button i{display:block;height:6px;border-radius:3px;margin-top:6px}
+.days button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.days button.off{opacity:.6}
+button:focus-visible,a:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+.mine{display:flex;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:22px}
+.mine .big{flex:none;width:64px;height:64px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:34px}
+.mine p{margin:0}
+.mine .t{font-weight:800;font-size:19px;line-height:1.2}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.mapbox{position:sticky;top:16px}
+.map{width:100%;height:auto;display:block}
+.map path{stroke:var(--bg);stroke-width:1.2;stroke-linejoin:round}
+.map .act{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.55}
+.map .pin{cursor:pointer}
+.map .pin circle{stroke:var(--bg);stroke-width:3}
+.map .pin.sel circle{stroke:var(--ink);stroke-width:3.5}
+.map text{font-family:Overpass,sans-serif;pointer-events:none}
+.map .cl{font-size:12px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.map .num{font-size:14px;font-weight:800;text-anchor:middle;dominant-baseline:central}
+.map .sea{font-size:12px;font-style:italic;fill:var(--soft)}
+.map.dim .pin{opacity:.45}
+.legend{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px;margin-top:12px}
+.legend span{height:26px;display:grid;place-items:center;font-size:13px;font-weight:800;border-radius:4px}
+.legend+p{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin:4px 0 0}
+.note{font-size:14px;color:var(--soft);margin:10px 0 0}
+.county{font-size:15px;font-weight:800;margin:18px 0 6px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.county:first-child{margin-top:0}
+.zrow{border-bottom:1px solid var(--line)}
+.zline{display:flex;align-items:center;gap:4px}
+.zbtn{flex:1;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:10px 4px;cursor:pointer;min-height:56px}
+.zbtn:hover .zt b{text-decoration:underline}
+.badge{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:20px}
+.zt b{display:block;line-height:1.25}
+.zt small{display:block;color:var(--soft);font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zw{font-size:14px;font-weight:600;white-space:nowrap}
+.star{flex:none;width:44px;height:44px;border:0;background:none;color:var(--soft);cursor:pointer;border-radius:10px;display:grid;place-items:center}
+.star[aria-pressed=true]{color:#e0a400}
+.star:hover{background:var(--panel)}
+.zdet{padding:4px 4px 18px 60px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-bottom:12px}
+.nums div{background:var(--panel);border-radius:10px;padding:10px 12px}
+.nums b{display:block;font-size:24px;font-weight:800;line-height:1.1;white-space:nowrap}
+.nums span{font-size:13px;color:var(--soft);line-height:1.3;display:block}
+.zdet p{margin:0 0 10px;font-size:15px}
+.mem{display:grid;grid-template-columns:auto minmax(0,1fr) 3.2em;gap:6px 10px;align-items:center;font-size:13px}
+.mem i{display:block;height:10px;border-radius:5px;background:#5b9fd8}
+.mem i.nws{background:var(--ink)}
+.mem em{font-style:normal;text-align:right;white-space:nowrap}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+.week .lede{margin-bottom:18px;color:var(--soft);opacity:1}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{padding:6px;text-align:center;font-size:14px}
+th{font-weight:600;color:var(--soft);font-size:13px;line-height:1.2}
+th.sel{color:var(--ink);font-weight:800}
+td:first-child,th:first-child{text-align:left}
+td:first-child b{display:block;font-weight:600}
+td:first-child small{color:var(--soft);font-size:13px}
+tr.ch td{font-weight:800;padding-top:16px;border-bottom:2px solid var(--ink)}
+tbody tr:not(.ch) td{border-bottom:1px solid var(--line)}
+td button{width:42px;height:36px;border-radius:8px;border:0;font:800 16px Overpass,sans-serif;cursor:pointer}
+td.off button{opacity:.45}
+td.sel button{box-shadow:0 0 0 2px var(--ink)}
+.how{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;background:var(--panel);border-radius:16px;padding:clamp(20px,3vw,32px)}
+.how p{margin:0;max-width:62ch}
+.go{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:12px;background:var(--band);color:#fff;font-weight:800;text-decoration:none;white-space:nowrap}
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+.err{background:var(--panel);padding:16px;border-radius:12px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.mapbox{position:static}}
+@media(max-width:600px){.zdet{padding-left:4px}.how{grid-template-columns:minmax(0,1fr)}.zw{display:none}.legend span{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){.map .pin circle,.badge,td button{transition:fill .35s,background-color .35s}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="index.html"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#fff"/><path d="M15 6v18M7.2 10.5l15.6 9M7.2 19.5l15.6-9" stroke="#0f4c8a" stroke-width="2.6" stroke-linecap="round"/></svg>NJ School Closing Index</a>
+      <div class="links"><a href="index.html" aria-current="page">Forecast</a><a href="how-it-works.html">How it works</a></div>
+    </nav>
+    <p class="where">Burlington, Camden, Ocean and Atlantic counties</p>
+    <h1 id="headline">Loading the latest forecast</h1>
+    <p class="lede">Each number is the chance, from 0 to 10, that snow or ice closes public schools in that area. 0 means almost no chance. 10 means a closing is all but certain. Switch to <b>Delayed opening</b> for the chance of a late start instead.</p>
+    <p class="meta" id="meta"></p>
+    <button class="sampleBtn" id="sampleBtn" type="button">Show a sample storm</button>
+  </div>
+</header>
+<div class="banner" id="banner" hidden>Sample storm: made up to show how the page looks when snow is coming. Not a forecast. <button type="button" id="backBtn">Back to the real forecast</button></div>
+
+<main>
+  <section class="band">
+    <div class="wrap">
+      <div class="controls">
+        <div class="seg" role="group" aria-label="What to show">
+          <button type="button" id="mClose" aria-pressed="true">Closing</button>
+          <button type="button" id="mDelay" aria-pressed="false">Delayed opening</button>
+        </div>
+        <div class="days" id="days" role="group" aria-label="Choose a day"></div>
+      </div>
+      <div id="mine"></div>
+      <div class="grid">
+        <div class="mapbox">
+          <svg class="map" id="map" role="img" aria-label="Map of the four counties with each school area's number"></svg>
+          <div class="legend" id="legend"></div>
+          <p><span>Open as normal</span><span>Toss-up</span><span>Very likely</span></p>
+          <p class="note">Tap a number or an area for the details. Faded counties are coming later.</p>
+        </div>
+        <div id="list"><p class="err">Loading…</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band week">
+    <div class="wrap">
+      <h2>The whole week, area by area</h2>
+      <p class="lede" id="weekLede">Tap any number to see that day.</p>
+      <div class="scroll"><table id="week"></table></div>
+    </div>
+  </section>
+
+  <section class="band" style="padding-top:0">
+    <div class="wrap how">
+      <p><b>How is this worked out?</b> Six weather computer models and the National Weather Service each give a forecast. We weigh how much snow or ice falls overnight, when it falls, how cold it is at bus time, and how much it usually takes to close schools in each area. The full explanation, with simple examples, is on its own page.</p>
+      <a class="go" href="how-it-works.html">How it works</a>
+    </div>
+  </section>
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <p><b>Not an official announcement.</b> Only your school district can close or delay school. Always check its website, app or phone alerts.</p>
+    <p id="srcs">Forecast sources: Open-Meteo weather models and the National Weather Service. County shapes: U.S. Census Bureau.</p>
+  </div>
+</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL = ['var(--s0)','#d3e8f6','#aed4f0','#82bae5','#5b9fd8','#ffd43b','#ffbd1f','#ff8f3a','#f2622d','#dc3a30','#b31f2b'];
+const WORD = ['Open as normal','Open as normal','Small chance','Small chance','Some chance','Toss-up','Toss-up','Likely','Likely','Very likely','Very likely'];
+const ink = v => v >= 9 ? '#fff' : v === 0 ? 'var(--ink)' : '#0f1d2b';
+const chip = v => `background:${COL[v]};color:${ink(v)}`;
+const STAR = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="currentColor"/></svg>';
+let cfg, geo, live, sample, data, mode = 'i', day = 0, open = null, mine = null;
+try { mine = localStorage.getItem('njsci-mine'); } catch (e) {}
+
+const dateOf = d => { const [y, m, dd] = d.date.split('-').map(Number); return new Date(y, m - 1, dd); };
+const weekday = d => dateOf(d).toLocaleDateString('en-US', {weekday: 'long'});
+const countyName = f => cfg.counties[f];
+const val = (z, k, m = mode) => { const r = data.zones[z] && data.zones[z][k]; return r ? r[m] : null; };
+const zone = id => cfg.zones.find(z => z.id === id);
+const join = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+
+function headline() {
+  const d = data.days[day], name = (d.lead === 1 ? 'Tomorrow' : weekday(d));
+  if (d.off) return d.why === 'Weekend' ? `${name} is a weekend, so no school` : `${name}: ${d.why}, so no school`;
+  const rows = cfg.zones.map(z => ({z, v: val(z.id, day) ?? 0})).sort((a, b) => b.v - a.v);
+  const top = rows[0].v, closeTop = Math.max(...cfg.zones.map(z => val(z.id, day, 'i') ?? 0));
+  const hot = [...new Set(rows.filter(r => r.v >= Math.max(1, top - 1)).map(r => countyName(r.z.county)))];
+  const where = hot.length > 2 ? 'much of the area' : join(hot) + (hot.length > 1 ? ' counties' : ' County');
+  if (mode === 'd' && closeTop >= 5) return `${name}: closings look more likely than delays. Switch to Closing`;
+  const what = mode === 'i' ? 'closings' : 'delayed openings';
+  if (top <= 1) return `${name} looks like a normal school day`;
+  if (top <= 4) return `${name}: a small chance of ${what}, mostly in ${where}`;
+  if (top <= 6) return `${name}: ${what} are a toss-up in ${where}`;
+  return `${name}: ${what} likely in ${where}`;
+}
+
+function drawDays() {
+  $('#days').innerHTML = data.days.map((d, k) => {
+    const mx = Math.max(...cfg.zones.map(z => val(z.id, k) ?? 0));
+    const sub = d.off ? d.why : d.lead === 0 ? 'Today' : d.lead === 1 ? 'Tomorrow' : `In ${d.lead} days`;
+    return `<button type="button" data-k="${k}" class="${d.off ? 'off' : ''}" aria-pressed="${k === day}"><b>${esc(d.label)}</b><small>${esc(sub)}</small><i style="background:${COL[mx]}"></i></button>`;
+  }).join('');
+}
+
+function drawMap() {
+  const [x0, y0, x1, y1] = geo.active_box, px = (x1 - x0) * .08, py = (y1 - y0) * .05;
+  const svg = $('#map');
+  svg.setAttribute('viewBox', `${x0 - px} ${y0 - py} ${x1 - x0 + 2 * px} ${y1 - y0 + 2 * py}`);
+  svg.classList.toggle('dim', !!data.days[day].off);
+  const P = (lon, lat) => [(lon + 75.6) * Math.cos(39.9 * Math.PI / 180) * 400, (41.4 - lat) * 400];
+  const shapes = geo.counties.map(c => {
+    if (!c.active) return `<path d="${c.d}" fill="var(--off)" stroke="var(--line)"/>`;
+    const mx = Math.max(0, ...cfg.zones.filter(z => z.county === c.fips).map(z => val(z.id, day) ?? 0));
+    return `<path class="act" d="${c.d}" fill="${mx ? `color-mix(in srgb, ${COL[mx]} 38%, var(--land))` : 'var(--land)'}"/>`;
+  }).join('');
+  const labels = [['Burlington', -74.60, 39.735], ['Ocean', -74.33, 39.83], ['Atlantic', -74.70, 39.475], ['Camden', -75.10, 39.86]]
+    .map(([t, lon, lat]) => { const [x, y] = P(lon, lat); return `<text class="cl" x="${x}" y="${y}" text-anchor="middle">${t}</text>`; }).join('');
+  const [sx, sy] = P(-74.15, 39.42);
+  const pins = cfg.zones.map(z => {
+    const [x, y] = geo.points[z.id], v = val(z.id, day) ?? 0;
+    return `<g class="pin${open === z.id ? ' sel' : ''}" data-z="${z.id}" tabindex="0" role="button" aria-label="${esc(z.name)}: ${v} out of 10"><circle cx="${x}" cy="${y}" r="14" fill="${COL[v]}"/><text class="num" x="${x}" y="${y + 1}" fill="${ink(v)}">${v}</text></g>`;
+  }).join('');
+  svg.innerHTML = shapes + labels + `<text class="sea" x="${sx}" y="${sy}">Atlantic Ocean</text>` + pins;
+}
+
+function detail(z) {
+  const r = data.zones[z.id][day];
+  if (!r) return '<p>No forecast for this day yet.</p>';
+  const top = Math.max(r.hi, z.t50, 1);
+  const mem = r.members.map(m => `<span>${esc(m.m)}</span><i class="${m.m.startsWith('National') ? 'nws' : ''}" style="width:${Math.max(2, m.snow / top * 100)}%"></i><em>${m.snow}"</em>`).join('');
+  return `<div class="nums">
+    <div><b>${r.pc}%</b><span>chance of a closing</span></div>
+    <div><b>${r.pd}%</b><span>chance of a delayed opening instead</span></div>
+    <div><b>${r.snow}"</b><span>snow overnight (forecasts range ${r.lo}" to ${r.hi}")</span></div>
+    ${r.ice > 0 ? `<div><b>${r.ice}"</b><span>freezing rain overnight</span></div>` : ''}
+    ${r.school > 0 ? `<div><b>${r.school}"</b><span>snow during school hours</span></div>` : ''}
+    ${r.t6 != null ? `<div><b>${r.t6}°F</b><span>temperature at 6 AM</span></div>` : ''}
+  </div>
+  <p>Tipping point here: about <b>${z.t50}"</b> of overnight snow makes a closing a 50/50 call. Confidence: <b>${esc(r.conf)}</b>.</p>
+  <p style="font-size:13px;color:var(--soft);margin-bottom:6px">Overnight snow by forecast (noon the day before to 8 AM):</p>
+  <div class="mem">${mem}</div>`;
+}
+
+function drawList() {
+  $('#list').innerHTML = Object.keys(cfg.counties).map(f => `<h3 class="county">${esc(countyName(f))} County</h3>` +
+    cfg.zones.filter(z => z.county === f).map(z => {
+      const v = val(z.id, day) ?? 0, isOpen = open === z.id;
+      return `<div class="zrow"><div class="zline">
+        <button type="button" class="zbtn" data-z="${z.id}" aria-expanded="${isOpen}"><span class="badge" style="${chip(v)}">${v}</span>
+        <span class="zt"><b>${esc(z.name)}</b><small>${esc(z.towns)}</small></span><span class="zw">${WORD[v]}</span></button>
+        <button type="button" class="star" data-star="${z.id}" aria-pressed="${mine === z.id}" aria-label="Make ${esc(z.name)} my area">${STAR}</button></div>
+        ${isOpen ? `<div class="zdet">${detail(z)}</div>` : ''}</div>`;
+    }).join('')).join('');
+}
+
+function drawMine() {
+  const z = mine && zone(mine);
+  if (!z) { $('#mine').innerHTML = ''; return; }
+  const v = val(z.id, day) ?? 0, d = data.days[day];
+  const what = mode === 'i' ? 'closing' : 'delayed opening';
+  $('#mine').innerHTML = `<div class="mine"><span class="big" style="${chip(v)}">${v}</span><div><p class="t">Your area: ${esc(z.name)}</p>
+    <p>${esc(d.label)}: ${d.off ? esc(d.why) + ', no school' : `${WORD[v].toLowerCase()} of a ${what}`}. Tap the star in the list to change it.</p></div></div>`;
+}
+
+function drawWeek() {
+  const head = `<thead><tr><th>Area</th>${data.days.map((d, k) => `<th class="${k === day ? 'sel' : ''}">${esc(d.dow)}<br>${esc(d.label.slice(4))}</th>`).join('')}</tr></thead>`;
+  const body = Object.keys(cfg.counties).map(f => `<tr class="ch"><td colspan="8">${esc(countyName(f))} County</td></tr>` +
+    cfg.zones.filter(z => z.county === f).map(z => `<tr><td><b>${esc(z.name)}</b></td>${data.days.map((d, k) => {
+      const v = val(z.id, k) ?? 0;
+      return `<td class="${d.off ? 'off' : ''}${k === day ? ' sel' : ''}"><button type="button" data-k="${k}" data-z="${z.id}" style="${chip(v)}" aria-label="${esc(z.name)}, ${esc(d.label)}: ${v}">${v}</button></td>`;
+    }).join('')}</tr>`).join('')).join('');
+  $('#week').innerHTML = head + `<tbody>${body}</tbody>`;
+  $('#weekLede').textContent = (mode === 'i' ? 'Chance of a closing' : 'Chance of a delayed opening') + ', 0 to 10. Faded columns are weekends or breaks. Tap any number to jump to that day.';
+}
+
+function render() {
+  $('#headline').textContent = headline();
+  $('#mClose').setAttribute('aria-pressed', mode === 'i');
+  $('#mDelay').setAttribute('aria-pressed', mode === 'd');
+  $('#banner').hidden = !data.sample;
+  $('#sampleBtn').hidden = !!data.sample || !sample;
+  $('#meta').textContent = `Updated ${data.run} ET. Refreshed seven times a day from ${data.sources.length} forecasts.`;
+  drawDays(); drawMap(); drawList(); drawMine(); drawWeek();
+}
+
+function firstSchoolDay() { const k = data.days.findIndex(d => !d.off); return k < 0 ? 0 : k; }
+function use(d) { data = d; day = firstSchoolDay(); render(); }
+function pick(z) { open = open === z ? null : z; drawList(); drawMap(); }
+
+$('#legend').innerHTML = COL.map((c, v) => `<span style="${chip(v)}">${v}</span>`).join('');
+$('#mClose').onclick = () => { mode = 'i'; render(); };
+$('#mDelay').onclick = () => { mode = 'd'; render(); };
+$('#days').onclick = e => { const b = e.target.closest('button'); if (b) { day = +b.dataset.k; render(); } };
+$('#map').onclick = e => { const g = e.target.closest('.pin'); if (g) { pick(g.dataset.z); document.querySelector(`.zbtn[data-z="${g.dataset.z}"]`)?.scrollIntoView({block: 'nearest'}); } };
+$('#map').onkeydown = e => { const g = e.target.closest('.pin'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(g.dataset.z); } };
+$('#list').onclick = e => {
+  const s = e.target.closest('[data-star]');
+  if (s) { mine = mine === s.dataset.star ? null : s.dataset.star; try { mine ? localStorage.setItem('njsci-mine', mine) : localStorage.removeItem('njsci-mine'); } catch (x) {} drawList(); drawMine(); return; }
+  const b = e.target.closest('.zbtn'); if (b) pick(b.dataset.z);
+};
+$('#week').onclick = e => { const b = e.target.closest('button'); if (b) { day = +b.dataset.k; open = b.dataset.z; render(); $('#map').scrollIntoView({block: 'nearest', behavior: 'smooth'}); } };
+$('#sampleBtn').onclick = () => use(sample);
+$('#backBtn').onclick = () => use(live);
+
+const load = f => fetch(f, {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
+Promise.all([load('zones.json'), load('geo.json'), load('data.json')]).then(([c, g, d]) => {
+  cfg = c; geo = g; live = d; use(live);
+  load('sample.json').then(s => { sample = s; render(); }).catch(() => {});
+}).catch(() => { $('#headline').textContent = 'The forecast could not be loaded'; $('#list').innerHTML = '<p class="err">Try again in a minute. If it keeps happening, the data files are missing.</p>'; });
+}
+</script>
+</body>
+</html>

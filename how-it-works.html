@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Index Works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday explainer for parents and teachers: plain words, one example per idea
+   IDEA the snow-day math on a road-sign board: move the sliders, watch the number change
+   PICTURE a live calculator: the closing number drawn large beside its S-curve, the marker moving with the inputs
+   COLOUR snow white ground, ink, sign blue band; same ice-blue to bus-yellow to red chance scale as the forecast
+   TYPE Overpass 800 headings and numbers, Overpass 400 text
+   LAYOUT laptop: calculator inputs left, result and curve right; then sections with a small drawing beside each; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1520);--ink:light-dark(#0f1d2b,#e8f0f6);--soft:light-dark(#566676,#9fb1c1);--line:light-dark(#dde5ec,#22344a);--panel:light-dark(#f2f6f9,#112030);--band:light-dark(#0f4c8a,#0c3a69);--s0:light-dark(#e9eef2,#22344a);--blue:#2f7fc8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Overpass,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:#fff}
+nav{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin-bottom:clamp(18px,3vw,36px)}
+.brand{font-weight:800;font-size:18px;text-decoration:none;display:flex;gap:10px;align-items:center}
+nav .links{display:flex;gap:6px;flex-wrap:wrap}
+nav .links a{padding:9px 14px;border-radius:8px;text-decoration:none;font-weight:600}
+nav .links a[aria-current]{background:#fff;color:var(--band)}
+nav .links a:not([aria-current]):hover{background:rgba(255,255,255,.14)}
+h1{font-size:clamp(30px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:800;text-wrap:balance}
+.top p{margin:0;max-width:66ch;opacity:.92}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+.toc{display:flex;gap:6px 18px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px;font-weight:600;white-space:nowrap}
+.toc a{flex:none;text-decoration:none;color:var(--soft);padding:6px 0}
+.toc a:hover{color:var(--ink)}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,3vw,44px);background:var(--panel);border-radius:18px;padding:clamp(18px,3vw,36px)}
+.calc h2{grid-column:1/-1;margin:0}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.presets button{font:600 14px Overpass,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
+.presets button:hover{border-color:var(--ink)}
+.field{margin-bottom:16px}
+.field label{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:15px}
+.field output{font-weight:800;white-space:nowrap}
+.field small{display:block;color:var(--soft);font-size:13px}
+select{width:100%;font:16px Overpass,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px;min-height:44px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--band);cursor:pointer}
+.result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 22px;align-content:start}
+.big{width:clamp(96px,12vw,132px);aspect-ratio:1;border-radius:22px;display:grid;place-items:center;font-weight:800;font-size:clamp(56px,7vw,80px);line-height:1}
+.result .what{align-self:center}
+.result .what b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.1}
+.result .what span{color:var(--soft);font-size:15px}
+.sum{grid-column:1/-1;background:var(--bg);border-radius:12px;padding:12px 14px;font-size:15px;margin:0;max-width:none}
+.fig{grid-column:1/-1;position:relative;min-height:230px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px Overpass,sans-serif;fill:var(--soft);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start;border-top:1px solid var(--line)}
+.sec>div:first-child p:last-child{margin-bottom:0}
+.ex{background:var(--panel);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.ex p{margin:0;font-size:15px}
+.ex b.n{font-size:20px}
+.scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px}
+.scale span{height:40px;display:grid;place-items:center;font-weight:800;border-radius:5px}
+.words{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px;font-size:13px;line-height:1.3}
+.words div{border-top:4px solid;padding-top:6px}
+.votes{display:flex;flex-wrap:wrap;gap:8px}
+.vote{border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:120px;flex:1}
+.vote b{display:block;font-size:22px}
+.vote span{font-size:13px;color:var(--soft)}
+.vote.nws{border:2px solid var(--ink)}
+.tl{display:grid;grid-template-columns:5fr 7fr 4fr;border-radius:10px;overflow:hidden;font-size:13px;font-weight:600;line-height:1.25}
+.tl div{padding:12px 10px;min-height:74px}
+.tl .a{background:#2f7fc8;color:#fff}.tl .b{background:#9cc8ec;color:#0f1d2b}.tl .c{background:var(--s0);color:var(--soft)}
+.tlx{display:grid;grid-template-columns:5fr 7fr 4fr;font-size:13px;color:var(--soft);margin:4px 0 14px}
+.tlx span:last-child{text-align:right}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:15px;vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+td small{display:block;color:var(--soft);font-size:13px}
+.scroll{overflow-x:auto}
+ul{margin:0;padding-left:20px}
+li{margin-bottom:8px;max-width:66ch}
+.conf{display:grid;gap:8px}
+.conf div{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px;background:var(--panel);border-radius:10px;padding:10px 14px;font-size:15px}
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+@media(max-width:820px){.calc,.sec{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.tl div{min-height:92px;padding:10px 6px}.words{grid-template-columns:repeat(2,minmax(0,1fr))}.scale span{height:32px;font-size:13px}.result{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.big{transition:background-color .3s}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="index.html"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#fff"/><path d="M15 6v18M7.2 10.5l15.6 9M7.2 19.5l15.6-9" stroke="#0f4c8a" stroke-width="2.6" stroke-linecap="round"/></svg>NJ School Closing Index</a>
+      <div class="links"><a href="index.html">Forecast</a><a href="how-it-works.html" aria-current="page">How it works</a></div>
+    </nav>
+    <h1>How the forecast works</h1>
+    <p>The index turns a weather forecast into one plain number: the chance, from 0 to 10, that schools close. It looks at how much snow or ice falls, when it falls, how cold it is when buses roll, and how much it usually takes to close schools where you live. Try it below, then read how each piece works.</p>
+  </div>
+</header>
+<div class="toc"><a href="#try">Try it</a><a href="#scale">The 0 to 10 scale</a><a href="#models">Seven forecasts</a><a href="#timing">Timing</a><a href="#ice">Ice</a><a href="#tipping">Tipping points</a><a href="#delay">Delays</a><a href="#cold">Cold mornings</a><a href="#sure">How sure</a><a href="#limits">What it can't know</a></div>
+
+<main>
+  <section class="band" id="try">
+    <div class="wrap calc">
+      <h2>Try it: make your own storm</h2>
+      <div>
+        <div class="presets" id="presets"></div>
+        <div class="field"><label for="area">Where</label><select id="area"></select></div>
+        <div class="field"><label for="snow">Snow overnight <output id="oSnow"></output></label><input type="range" id="snow" min="0" max="10" step="0.5"><small>From noon the day before until 8 AM</small></div>
+        <div class="field"><label for="day">Snow during school hours <output id="oDay"></output></label><input type="range" id="day" min="0" max="6" step="0.5"><small>8 AM to 3 PM. Counts half: schools are already open</small></div>
+        <div class="field"><label for="ice">Freezing rain overnight <output id="oIce"></output></label><input type="range" id="ice" min="0" max="0.3" step="0.01"></div>
+        <div class="field"><label for="temp">Temperature at 6 AM <output id="oTemp"></output></label><input type="range" id="temp" min="5" max="45" step="1"></div>
+      </div>
+      <div class="result">
+        <div class="big" id="big">0</div>
+        <div class="what"><b id="word"></b><span id="pct"></span></div>
+        <p class="sum" id="sum"></p>
+        <div class="fig" id="fig"><svg id="curve" role="img" aria-label="Chance of closing and of a delay as snow increases, with a marker at your storm"></svg></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band sec" id="scale">
+    <div><h2>The 0 to 10 scale</h2>
+      <p>Each number is a chance out of 10. A <b>3</b> means that in ten nights that look like this one, schools would close about three times. A <b>5</b> is a coin flip. A <b>9</b> or <b>10</b> means a closing is very likely.</p>
+      <p>The colour follows the number: blue means school is likely on, yellow is a toss-up, and orange to red means a closing is likely.</p></div>
+    <div><div class="scale" id="scaleBar"></div>
+      <div class="words"><div style="border-color:#aed4f0"><b>0 to 1</b><br>Open as normal</div><div style="border-color:#5b9fd8"><b>2 to 4</b><br>Small to some chance</div><div style="border-color:#ffd43b"><b>5 to 6</b><br>Toss-up</div><div style="border-color:#ff8f3a"><b>7 to 8</b><br>Likely</div><div style="border-color:#b31f2b"><b>9 to 10</b><br>Very likely</div></div></div>
+  </section>
+
+  <section class="band sec" id="models">
+    <div><h2>Seven forecasts, one answer</h2>
+      <p>No single weather model is right every time, so the index asks seven. Six are computer models run by weather agencies around the world: the American GFS and HRRR, the European ECMWF and its AI model AIFS, the German ICON and the Canadian GEM. The seventh is the National Weather Service forecast for that spot, written by forecasters in Mount Holly who know South Jersey storms. It counts twice.</p>
+      <p>Each forecast works out its own chance of a closing, and the index takes the average. When the forecasts disagree, the number lands in the middle, which is the honest answer.</p></div>
+    <div><div class="votes" id="votes"></div>
+      <div class="ex" style="margin-top:12px"><p><b>Example:</b> the six models each give Cherry Hill a 60% chance. The Weather Service says 90% and counts twice. (6 × 60 + 2 × 90) ÷ 8 = <b>67.5%</b>, which shows as a <b class="n">7</b>.</p></div></div>
+  </section>
+
+  <section class="band sec" id="timing">
+    <div><h2>When the snow falls matters as much as how much</h2>
+      <p>Superintendents usually decide by about 5 AM, before buses leave. Snow that falls overnight is on the roads at decision time, so it counts in full. Snow that starts after school has begun counts half: schools are already open, and the more likely result is an early dismissal.</p>
+      <p>Snow from the day before still counts a little, because roads and bus stops may not be clear yet (see Cold mornings).</p></div>
+    <div><div class="tl"><div class="a">Noon the day before to 8 AM<br>Counts in full</div><div class="b">8 AM to 3 PM<br>Counts half</div><div class="c">After 3 PM<br>Counts toward the next day</div></div>
+      <div class="tlx"><span>Noon</span><span>8 AM</span><span>3 PM</span></div>
+      <div class="ex"><p><b>Night storm:</b> 3" falls between 1 AM and 5 AM. All 3" count.</p></div>
+      <div class="ex"><p><b>Late starter:</b> the same 3" falls between 10 AM and 1 PM. It counts as 1.5", and the number for that morning stays low.</p></div></div>
+  </section>
+
+  <section class="band sec" id="ice">
+    <div><h2>Ice counts far more than snow</h2>
+      <p>Freezing rain turns roads, bus steps and sidewalks to glass, and plows can't push it off. So a little ice counts as a lot of snow: <b>a tenth of an inch of freezing rain counts like 2.5 inches of snow.</b></p>
+      <p>This matters most near the shore, where storms often start as snow and change to sleet or freezing rain.</p></div>
+    <div><div class="ex"><p><b>Example, Atlantic City:</b> 0.5" of snow, then 0.06" of freezing rain. 0.5 + (0.06 × 25) = <b>2"</b> of snow-equivalent. That is exactly Atlantic City's tipping point, so it's a <b class="n">5</b>, a toss-up, even though barely any snow fell.</p></div></div>
+  </section>
+
+  <section class="band sec" id="tipping">
+    <div><h2>Every area has its own tipping point</h2>
+      <p>The same 2 inches can close schools at the shore and barely slow things down in Cherry Hill. Each area has a <b>tipping point</b>: the amount of snow that makes a closing a 50/50 call. Below it the chance falls off quickly; above it the chance climbs quickly.</p>
+      <p>Shore and island towns get a lower tipping point: they see less snow, have fewer plows, and buses cross causeways and bridges. The Pinelands are a little lower too, with long bus routes on rural roads that get treated last. The busier inner suburbs clear roads fastest.</p>
+      <p>These are our starting estimates. They will be adjusted as real closings this winter are compared with what the index said.</p></div>
+    <div class="scroll"><table><thead><tr><th>Area</th><th class="n">Closing 50/50</th><th class="n">Delay 50/50</th></tr></thead><tbody id="tips"></tbody></table></div>
+  </section>
+
+  <section class="band sec" id="delay">
+    <div><h2>Closing or delayed opening?</h2>
+      <p>Many South Jersey districts call a 90-minute or 2-hour delayed opening for lighter snow, so road crews and the sun get a head start. The index uses the same forecast with a lower bar: <b>the delay tipping point is 40% of the closing one.</b></p>
+      <p>The Delayed opening view shows the chance of a late start <em>instead of</em> a full closing. Add the two numbers together for the chance of any change to the school day.</p>
+      <p>One more rule: if rain falls overnight and it's 30°F or colder at 6 AM, wet roads may freeze before buses roll, so the chance of some change is at least 35% even with no snow.</p></div>
+    <div><div class="ex"><p><b>Cherry Hill</b> (tipping point 3"):</p><p>1.2" overnight: delay is a 50/50 call, closing very unlikely.</p><p>3" overnight: closing is 50/50; most of the rest is a delay.</p><p>6" overnight: closing is about 9 in 10.</p></div></div>
+  </section>
+
+  <section class="band sec" id="cold">
+    <div><h2>Cold mornings and leftover snow</h2>
+      <p><b>Bitter mornings count extra.</b> At 20°F or colder at 6 AM, salt works poorly and slush refreezes, so the storm counts 15% more.</p>
+      <p><b>Yesterday's snow carries over.</b> If it stays at or below freezing overnight, half of the previous day's snow counts again. If it gets only a little above freezing (up to 36°F), a quarter counts. That's why a second day off after a big storm is common.</p></div>
+    <div><div class="ex"><p><b>Example, Moorestown:</b> Monday's 6" storm closed schools. Tuesday at 6 AM it's 18°F with no new snow. Half of Monday's 6" carries over (3"), and the cold adds 15%, so Tuesday counts as about 3.5", just past the 3" tipping point: around a <b class="n">6</b>.</p></div></div>
+  </section>
+
+  <section class="band sec" id="sure">
+    <div><h2>How sure are we?</h2>
+      <p>Forecasts a week out often change a lot. Each area and day gets a confidence label based on how many days away it is and how well the seven forecasts agree.</p></div>
+    <div class="conf"><div><b>High</b><span>Tomorrow or the next day, and the forecasts agree.</span></div><div><b>Medium</b><span>Three to five days out, or the forecasts partly disagree.</span></div><div><b>Low</b><span>Six or seven days out, or the forecasts are split. Watch for changes.</span></div></div>
+  </section>
+
+  <section class="band sec" id="limits">
+    <div><h2>What it can't know</h2>
+      <p>The index only knows the weather. A superintendent also weighs things no forecast can see.</p></div>
+    <ul>
+      <li>How many snow days a district has left in its calendar. A district that has used them up may work harder to stay open.</li>
+      <li>How road crews and bus companies are doing that morning, and whether side streets and parking lots are clear.</li>
+      <li>Power outages, wind and dangerous wind chills, flooding at the shore, or a neighbouring district's decision.</li>
+      <li>Whether a district switches to a virtual day instead of closing.</li>
+      <li>Each forecast is taken at one point in the middle of the area, so a town at the edge can see more or less.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <p><b>Not an official announcement.</b> Only your school district can close or delay school. Always check its website, app or phone alerts.</p>
+    <p>Forecast data from Open-Meteo (GFS, HRRR, ECMWF, AIFS, ICON, GEM) and the National Weather Service, Mount Holly office. Refreshed seven times a day, from about 4:30 AM to 10:30 PM. <a href="index.html">Back to the forecast</a></p>
+  </div>
+</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL = ['var(--s0)','#d3e8f6','#aed4f0','#82bae5','#5b9fd8','#ffd43b','#ffbd1f','#ff8f3a','#f2622d','#dc3a30','#b31f2b'];
+const WORD = ['Open as normal','Open as normal','Small chance','Small chance','Some chance','Toss-up','Toss-up','Likely','Likely','Very likely','Very likely'];
+const ink = v => v >= 9 ? '#fff' : v === 0 ? 'var(--ink)' : '#0f1d2b';
+// Same rules as build_index.py
+const ICE = 25, STEEP = 3, DELAY = 0.4;
+const prob = (e, t) => e <= 0 ? 0 : e ** STEEP / (e ** STEEP + t ** STEEP);
+const ZONES = [
+  ['Atlantic City & island towns', 2], ['Galloway & Egg Harbor Twp', 2.25], ['Hammonton, Buena & Mays Landing', 2.5],
+  ['River towns (Burlington, Bordentown, Willingboro)', 3], ['Moorestown to Medford', 3], ['Pinelands & Fort Dix area', 2.5],
+  ['Cherry Hill & inner towns', 3], ['Gloucester Twp & Voorhees', 2.75], ['Winslow & Waterford', 2.5],
+  ['Lakewood, Jackson & Brick', 3], ['Toms River & Manchester', 2.75], ['Barnegat to Little Egg Harbor', 2.5], ['Long Beach Island & barrier towns', 2]
+];
+const COUNTY = ['Atlantic', 'Atlantic', 'Atlantic', 'Burlington', 'Burlington', 'Burlington', 'Camden', 'Camden', 'Camden', 'Ocean', 'Ocean', 'Ocean', 'Ocean'];
+const PRESETS = [
+  ['Classic overnight storm', {area: 6, snow: 4, day: 0, ice: 0, temp: 26}],
+  ['Light dusting', {area: 6, snow: 1, day: 0, ice: 0, temp: 30}],
+  ['Icy morning at the shore', {area: 0, snow: 0.5, day: 0, ice: 0.06, temp: 31}],
+  ['Snow starts at 10 AM', {area: 4, snow: 0, day: 4, ice: 0, temp: 29}],
+  ['Bitter cold, 3 inches', {area: 5, snow: 3, day: 0, ice: 0, temp: 14}]
+];
+const inputs = ['area', 'snow', 'day', 'ice', 'temp'];
+const fmtIn = v => (+v).toFixed(v % 1 ? (String(v).split('.')[1].length > 1 ? 2 : 1) : 0) + '"';
+
+$('#area').innerHTML = ZONES.map((z, i) => `<option value="${i}">${esc(COUNTY[i])}: ${esc(z[0])} (tipping point ${z[1]}")</option>`).join('');
+$('#presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-p="${i}">${esc(p[0])}</button>`).join('');
+$('#scaleBar').innerHTML = COL.map((c, v) => `<span style="background:${c};color:${ink(v)}">${v}</span>`).join('');
+$('#tips').innerHTML = ZONES.map((z, i) => `<tr><td>${esc(z[0])}<small>${esc(COUNTY[i])} County</small></td><td class="n">${z[1]}"</td><td class="n">${+(z[1] * DELAY).toFixed(2)}"</td></tr>`).join('');
+$('#votes').innerHTML = ['GFS', 'HRRR', 'ECMWF', 'AIFS', 'ICON', 'GEM'].map(m => `<div class="vote"><b>60%</b><span>${m}</span></div>`).join('') + '<div class="vote nws"><b>90% ×2</b><span>National Weather Service</span></div>';
+
+function set(p) { for (const k of inputs) $('#' + k).value = p[k]; update(); }
+
+let E = 0, T = 3;
+function update() {
+  const t = ZONES[+$('#area').value][1], s = +$('#snow').value, d = +$('#day').value, ice = +$('#ice').value, temp = +$('#temp').value;
+  $('#oSnow').textContent = fmtIn(s); $('#oDay').textContent = fmtIn(d); $('#oIce').textContent = fmtIn(ice); $('#oTemp').textContent = temp + '°F';
+  let e = s + 0.5 * d + ICE * ice;
+  const cold = temp <= 20;
+  const parts = [`${s}" overnight`];
+  if (d) parts.push(`half of ${d}" in school hours (${(d / 2).toFixed(2).replace(/\.?0+$/, '')}")`);
+  if (ice) parts.push(`${ice}" of ice × 25 (${+(ice * ICE).toFixed(2)}")`);
+  let text = `${parts.join(' + ')} = <b>${+e.toFixed(2)}"</b> of snow-equivalent`;
+  if (cold && e > 0) { e *= 1.15; text += `, plus 15% for a ${temp}°F morning = <b>${+e.toFixed(2)}"</b>`; }
+  const pc = prob(e, t), pa = Math.max(pc, prob(e, DELAY * t)), pd = Math.max(0, pa - pc);
+  const v = Math.floor(pc * 10 + 0.5);
+  E = e; T = t;
+  $('#big').textContent = v; $('#big').style.background = COL[v]; $('#big').style.color = ink(v);
+  $('#word').textContent = WORD[v];
+  $('#pct').textContent = `${Math.round(pc * 100)}% chance of a closing, ${Math.round(pd * 100)}% chance of a delayed opening instead`;
+  $('#sum').innerHTML = text + `. The tipping point here is ${t}", so this is a <b>${v}</b> out of 10.`;
+  draw();
+}
+
+const s = $('#curve');
+function draw() {
+  const W = s.clientWidth, H = s.clientHeight, L = 40, R = 16, Tp = 14, B = 30;
+  if (!W) return;
+  const xmax = Math.max(T * 2.6, E * 1.1), x = v => L + v / xmax * (W - L - R), y = p => Tp + (1 - p) * (H - Tp - B);
+  const line = f => Array.from({length: 121}, (_, i) => { const v = i / 120 * xmax; return `${i ? 'L' : 'M'}${x(v).toFixed(1)},${y(f(v)).toFixed(1)}`; }).join('');
+  const step = xmax > 12 ? 4 : xmax > 6 ? 2 : 1, ticks = [];
+  for (let v = 0; v <= xmax; v += step) ticks.push(v);
+  const grid = [0, .5, 1].map(p => `<line x1="${L}" x2="${W - R}" y1="${y(p)}" y2="${y(p)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(p) + 4}" text-anchor="end">${p * 100}%</text>`).join('');
+  const xt = ticks.map(v => `<text x="${x(v)}" y="${H - 8}" text-anchor="middle">${v}"</text>`).join('');
+  const pc = prob(E, T), pa = Math.max(pc, prob(E, DELAY * T));
+  const lx = x(xmax * .97);
+  s.innerHTML = grid + xt +
+    `<path d="${line(v => prob(v, DELAY * T))}" fill="none" stroke="#9cc8ec" stroke-width="3"/>` +
+    `<path d="${line(v => prob(v, T))}" fill="none" stroke="var(--ink)" stroke-width="3.5"/>` +
+    `<line x1="${x(T)}" x2="${x(T)}" y1="${y(0)}" y2="${y(.5)}" stroke="var(--soft)" stroke-dasharray="3 4"/>` +
+    `<text x="${x(T) + 6}" y="${y(.06)}">tipping point ${T}"</text>` +
+    `<text x="${lx}" y="${y(prob(xmax * .97, T)) + 20}" text-anchor="end" style="fill:var(--ink);font-weight:800">Closing</text>` +
+    `<text x="${x(DELAY * T * 1.9)}" y="${y(.97)}" style="fill:#2f7fc8;font-weight:800">Any change (delay or closing)</text>` +
+    `<line x1="${x(E)}" x2="${x(E)}" y1="${y(0)}" y2="${y(pa)}" stroke="var(--ink)" stroke-width="1.5"/>` +
+    `<circle cx="${x(E)}" cy="${y(pa)}" r="6" fill="#9cc8ec" stroke="var(--panel)" stroke-width="2"/>` +
+    `<circle cx="${x(E)}" cy="${y(pc)}" r="8" fill="${COL[Math.floor(pc * 10 + .5)]}" stroke="var(--ink)" stroke-width="2.5"/>`;
+}
+const ro = new ResizeObserver(draw); ro.observe(s);
+
+for (const k of inputs) $('#' + k).addEventListener('input', update);
+$('#presets').onclick = e => { const b = e.target.closest('button'); if (b) set(PRESETS[+b.dataset.p][1]); };
+set(PRESETS[0][1]);
+}
+</script>
+</body>
+</html>

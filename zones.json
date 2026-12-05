@@ -1,0 +1,30 @@
+{
+  "note": "t50 = inches of overnight snow at which we estimate a 50/50 chance of closing. Starting estimates, to be tuned against real closings.",
+  "counties": {
+    "34005": "Burlington",
+    "34007": "Camden",
+    "34029": "Ocean",
+    "34001": "Atlantic"
+  },
+  "zones": [
+    {"id": "bur-river", "county": "34005", "name": "River towns", "towns": "Burlington City, Bordentown, Willingboro, Cinnaminson, Delran, Florence", "lat": 40.05, "lon": -74.87, "t50": 3.0},
+    {"id": "bur-suburbs", "county": "34005", "name": "Moorestown to Medford", "towns": "Moorestown, Mount Laurel, Evesham (Marlton), Lumberton, Medford", "lat": 39.92, "lon": -74.86, "t50": 3.0},
+    {"id": "bur-pines", "county": "34005", "name": "Pinelands & Fort Dix area", "towns": "Pemberton, Southampton, Tabernacle, Shamong, New Hanover, North Hanover", "lat": 39.88, "lon": -74.62, "t50": 2.5},
+
+    {"id": "cam-north", "county": "34007", "name": "Cherry Hill & inner towns", "towns": "Cherry Hill, Camden, Pennsauken, Haddonfield, Collingswood, Haddon Twp", "lat": 39.92, "lon": -75.04, "t50": 3.0},
+    {"id": "cam-middle", "county": "34007", "name": "Gloucester Twp & Voorhees", "towns": "Gloucester Twp, Voorhees, Lindenwold, Pine Hill, Stratford, Clementon", "lat": 39.80, "lon": -74.98, "t50": 2.75},
+    {"id": "cam-south", "county": "34007", "name": "Winslow & Waterford", "towns": "Winslow, Waterford, Berlin, Chesilhurst", "lat": 39.68, "lon": -74.86, "t50": 2.5},
+
+    {"id": "oce-north", "county": "34029", "name": "Lakewood, Jackson & Brick", "towns": "Lakewood, Jackson, Brick, Point Pleasant, Plumsted", "lat": 40.08, "lon": -74.21, "t50": 3.0},
+    {"id": "oce-central", "county": "34029", "name": "Toms River & Manchester", "towns": "Toms River, Berkeley, Manchester, Lacey, Central Regional", "lat": 39.96, "lon": -74.25, "t50": 2.75},
+    {"id": "oce-south", "county": "34029", "name": "Barnegat to Little Egg Harbor", "towns": "Barnegat, Stafford, Southern Regional, Pinelands Regional, Little Egg Harbor", "lat": 39.70, "lon": -74.31, "t50": 2.5},
+    {"id": "oce-shore", "county": "34029", "name": "Long Beach Island & barrier towns", "towns": "Long Beach Island, Seaside Heights, Island Heights, Lavallette", "lat": 39.65, "lon": -74.19, "t50": 2.0},
+
+    {"id": "atl-island", "county": "34001", "name": "Atlantic City & island towns", "towns": "Atlantic City, Ventnor, Margate, Brigantine, Longport", "lat": 39.36, "lon": -74.45, "t50": 2.0},
+    {"id": "atl-mainland", "county": "34001", "name": "Galloway & Egg Harbor Twp", "towns": "Galloway, Egg Harbor Twp, Pleasantville, Absecon, Northfield, Somers Point", "lat": 39.43, "lon": -74.56, "t50": 2.25},
+    {"id": "atl-west", "county": "34001", "name": "Hammonton, Buena & Mays Landing", "towns": "Hammonton, Buena, Hamilton Twp (Mays Landing), Folsom, Egg Harbor City", "lat": 39.55, "lon": -74.78, "t50": 2.5}
+  ],
+  "breaks": [
+    {"start": "2026-12-24", "end": "2027-01-01", "label": "Winter break (most districts)"}
+  ]
+}
