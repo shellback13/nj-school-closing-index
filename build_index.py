@@ -5,7 +5,7 @@
   python3 build_index.py --sample   -> sample.json (made-up storm, same math)
   python3 build_index.py --geo      -> geo.json    (map shapes, only needed once)
 
-Sources: Open-Meteo (six weather models) and the National Weather Service gridpoint
+Sources: Open-Meteo (seven weather models) and the National Weather Service gridpoint
 forecast. The scoring rules here are the ones explained on how-it-works.html; keep the
 two in step (the page's "try it" calculator copies score()).
 """
@@ -27,6 +27,7 @@ UA = {"User-Agent": "nj-school-closing-index/1.0 (static site builder)"}
 MODELS = [
     ("gfs_seamless", "GFS (American)", False),
     ("ncep_hrrr_conus", "HRRR (American, next 2 days)", False),
+    ("ncep_rrfs_conus", "RRFS (American, next 3 days)", False),
     ("ecmwf_ifs025", "ECMWF (European)", False),
     ("icon_seamless", "ICON (German)", False),
     ("gem_seamless", "GEM (Canadian)", False),
@@ -265,10 +266,11 @@ def made_up_storm(cfg, now):
                     "cam-south": 4.5, "oce-north": 5, "oce-central": 4, "oce-south": 3, "oce-shore": 1.2,
                     "atl-island": 0.8, "atl-mainland": 2, "atl-west": 3.5}
     ice_by_zone = {"oce-shore": 0.04, "atl-island": 0.05, "atl-mainland": 0.06, "oce-south": 0.03}
-    factors = [0.7, 0.85, 1.0, 1.1, 1.25, 0.9]
+    factors = [0.7, 0.85, 0.95, 1.0, 1.1, 1.25, 0.9]   # one per model, in MODELS order
     out = []
     for z in cfg["zones"]:
         members = {}
+        assert len(factors) == len(MODELS), "add a factor for each model"
         for f, (_, label, _) in zip(factors + [1.0], MODELS + [(None, NWS_LABEL, None)]):
             rec = {}
             t = h(storm, -72)

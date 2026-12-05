@@ -105,7 +105,7 @@ footer p{margin:0 0 6px;max-width:80ch}
     <p>The index turns a weather forecast into one plain number: the chance, from 0 to 10, that schools close. It looks at how much snow or ice falls, when it falls, how cold it is when buses roll, and how much it usually takes to close schools where you live. Try it below, then read how each piece works.</p>
   </div>
 </header>
-<div class="toc"><a href="#try">Try it</a><a href="#scale">The 0 to 10 scale</a><a href="#models">Seven forecasts</a><a href="#timing">Timing</a><a href="#ice">Ice</a><a href="#tipping">Tipping points</a><a href="#delay">Delays</a><a href="#cold">Cold mornings</a><a href="#sure">How sure</a><a href="#limits">What it can't know</a></div>
+<div class="toc"><a href="#try">Try it</a><a href="#scale">The 0 to 10 scale</a><a href="#models">Eight forecasts</a><a href="#timing">Timing</a><a href="#ice">Ice</a><a href="#tipping">Tipping points</a><a href="#delay">Delays</a><a href="#cold">Cold mornings</a><a href="#sure">How sure</a><a href="#limits">What it can't know</a></div>
 
 <main>
   <section class="band" id="try">
@@ -137,11 +137,11 @@ footer p{margin:0 0 6px;max-width:80ch}
   </section>
 
   <section class="band sec" id="models">
-    <div><h2>Seven forecasts, one answer</h2>
-      <p>No single weather model is right every time, so the index asks seven. Six are computer models run by weather agencies around the world: the American GFS and HRRR, the European ECMWF and its AI model AIFS, the German ICON and the Canadian GEM. The seventh is the National Weather Service forecast for that spot, written by forecasters in Mount Holly who know South Jersey storms. It counts twice.</p>
+    <div><h2>Eight forecasts, one answer</h2>
+      <p>No single weather model is right every time, so the index asks eight. Seven are computer models run by weather agencies around the world: the American GFS, HRRR and RRFS, the European ECMWF and its AI model AIFS, the German ICON and the Canadian GEM. The HRRR and RRFS are detailed short-range models that update often but only look two to three days ahead, so days further out use the other five. The eighth is the National Weather Service forecast for that spot, written by forecasters in Mount Holly who know South Jersey storms. It counts twice.</p>
       <p>Each forecast works out its own chance of a closing, and the index takes the average. When the forecasts disagree, the number lands in the middle, which is the honest answer.</p></div>
     <div><div class="votes" id="votes"></div>
-      <div class="ex" style="margin-top:12px"><p><b>Example:</b> the six models each give Cherry Hill a 60% chance. The Weather Service says 90% and counts twice. (6 × 60 + 2 × 90) ÷ 8 = <b>67.5%</b>, which shows as a <b class="n">7</b>.</p></div></div>
+      <div class="ex" style="margin-top:12px"><p><b>Example:</b> the seven models each give Cherry Hill a 60% chance. The Weather Service says 90% and counts twice. (7 × 60 + 2 × 90) ÷ 9 = <b>about 67%</b>, which shows as a <b class="n">7</b>.</p></div></div>
   </section>
 
   <section class="band sec" id="timing">
@@ -186,7 +186,7 @@ footer p{margin:0 0 6px;max-width:80ch}
 
   <section class="band sec" id="sure">
     <div><h2>How sure are we?</h2>
-      <p>Forecasts a week out often change a lot. Each area and day gets a confidence label based on how many days away it is and how well the seven forecasts agree.</p></div>
+      <p>Forecasts a week out often change a lot. Each area and day gets a confidence label based on how many days away it is and how well the forecasts agree.</p></div>
     <div class="conf"><div><b>High</b><span>Tomorrow or the next day, and the forecasts agree.</span></div><div><b>Medium</b><span>Three to five days out, or the forecasts partly disagree.</span></div><div><b>Low</b><span>Six or seven days out, or the forecasts are split. Watch for changes.</span></div></div>
   </section>
 
@@ -206,7 +206,7 @@ footer p{margin:0 0 6px;max-width:80ch}
 <footer class="band">
   <div class="wrap">
     <p><b>Not an official announcement.</b> Only your school district can close or delay school. Always check its website, app or phone alerts.</p>
-    <p>Forecast data from Open-Meteo (GFS, HRRR, ECMWF, AIFS, ICON, GEM) and the National Weather Service, Mount Holly office. Refreshed seven times a day, from about 4:30 AM to 10:30 PM. <a href="index.html">Back to the forecast</a></p>
+    <p>Forecast data from Open-Meteo (GFS, HRRR, RRFS, ECMWF, AIFS, ICON, GEM) and the National Weather Service, Mount Holly office. Refreshed seven times a day, from about 4:30 AM to 10:30 PM. <a href="index.html">Back to the forecast</a></p>
   </div>
 </footer>
 
@@ -241,7 +241,7 @@ $('#area').innerHTML = ZONES.map((z, i) => `<option value="${i}">${esc(COUNTY[i]
 $('#presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-p="${i}">${esc(p[0])}</button>`).join('');
 $('#scaleBar').innerHTML = COL.map((c, v) => `<span style="background:${c};color:${ink(v)}">${v}</span>`).join('');
 $('#tips').innerHTML = ZONES.map((z, i) => `<tr><td>${esc(z[0])}<small>${esc(COUNTY[i])} County</small></td><td class="n">${z[1]}"</td><td class="n">${+(z[1] * DELAY).toFixed(2)}"</td></tr>`).join('');
-$('#votes').innerHTML = ['GFS', 'HRRR', 'ECMWF', 'AIFS', 'ICON', 'GEM'].map(m => `<div class="vote"><b>60%</b><span>${m}</span></div>`).join('') + '<div class="vote nws"><b>90% ×2</b><span>National Weather Service</span></div>';
+$('#votes').innerHTML = ['GFS', 'HRRR', 'RRFS', 'ECMWF', 'AIFS', 'ICON', 'GEM'].map(m => `<div class="vote"><b>60%</b><span>${m}</span></div>`).join('') + '<div class="vote nws"><b>90% ×2</b><span>National Weather Service</span></div>';
 
 function set(p) { for (const k of inputs) $('#' + k).value = p[k]; update(); }
 

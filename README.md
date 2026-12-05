@@ -29,7 +29,7 @@ Updates: `.github/workflows/update.yml` runs the build on GitHub seven times a d
 
 ## Scoring (keep in step with how-it-works.html)
 
-- Sources: Open-Meteo GFS, HRRR, ECMWF, AIFS (snow estimated from precip at ≤33°F, 10:1), ICON, GEM; NWS gridpoint snow/ice counts double.
+- Sources: Open-Meteo GFS, HRRR, RRFS, ECMWF, AIFS (snow estimated from precip at ≤33°F, 10:1), ICON, GEM; NWS gridpoint snow/ice counts double.
 - Window: noon the day before → 8 AM counts in full; 8 AM → 3 PM counts half.
 - Freezing rain (WMO codes 56/57/66/67): 0.1" = 2.5" snow.
 - Carry-over: previous day's snow ×0.5 if overnight max ≤32°F, ×0.25 if ≤36°F.
