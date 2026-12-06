@@ -3,8 +3,9 @@
 // The site posts sign-ups here; the GitHub workflow (alerts.py) reads the list with the admin
 // token and does the sending. Nothing personal is ever written to the public repo.
 //
-//   POST /subscribe     {kind: "push", sub: {endpoint, keys}, zone, town}   -> stored at once
-//                       {kind: "email", email, zone, town}                  -> confirmation email
+//   POST /subscribe     {kind: "push", sub: {endpoint, keys}, areas}        -> stored at once
+//                       {kind: "email", email, areas, label}                -> confirmation email
+//                       areas = [{zone, town}] (up to 5; replaces the list); old {zone, town} still works
 //   POST /unsubscribe   {kind: "push", endpoint}
 //   GET|POST /confirm?t=      email confirmation (GET shows a button, POST confirms: link scanners only GET)
 //   GET|POST /unsubscribe?t=  email unsubscribe (same; POST also serves one-click List-Unsubscribe)
@@ -17,6 +18,7 @@
 const PUSH_HOSTS = [/\.googleapis\.com$/, /\.push\.services\.mozilla\.com$/, /^push\.services\.mozilla\.com$/, /\.push\.apple\.com$/, /\.notify\.windows\.com$/];
 const ZONE = /^[a-z]{3}-[a-z]{2,20}$/;
 const EMAIL = /^[^\s@<>()",;:]{1,64}@[A-Za-z0-9.-]{1,200}\.[A-Za-z]{2,24}$/;
+const MAX_AREAS = 5;
 const now = () => Math.floor(Date.now() / 1000);
 const rand = () => [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, '0')).join('');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -59,10 +61,23 @@ async function hash(s) {
   return [...new Uint8Array(d)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// [{zone, town}] from a sign-up: valid ids, no repeats, at most MAX_AREAS
+function readAreas(b) {
+  const raw = Array.isArray(b.areas) ? b.areas : [{zone: b.zone, town: b.town}], out = [], seen = new Set();
+  for (const a of raw.slice(0, 20)) {
+    const zone = String((a && a.zone) || ''), town = a && a.town ? String(a.town).slice(0, 60) : null;
+    if (!ZONE.test(zone) || seen.has(zone + '|' + town)) continue;
+    seen.add(zone + '|' + town); out.push({zone, town});
+  }
+  return out.slice(0, MAX_AREAS);
+}
+const areasOf = r => { try { const a = JSON.parse(r.areas); if (Array.isArray(a) && a.length) return a; } catch (e) {} return [{zone: r.zone, town: r.town}]; };
+
 async function subscribe(req, env, json) {
   const b = await req.json().catch(() => ({}));
-  const zone = String(b.zone || ''), town = b.town ? String(b.town).slice(0, 60) : null;
-  if (!ZONE.test(zone)) return json({error: 'Pick an area first.'}, 400);
+  const areas = readAreas(b);
+  if (!areas.length) return json({error: 'Pick an area first.'}, 400);
+  const zone = areas[0].zone, town = areas[0].town, list = JSON.stringify(areas);   // zone/town = the first area
   const ip = await hash(req.headers.get('cf-connecting-ip') || 'x');
   if (await limited(env, 'ip:' + ip, 20)) return json({error: 'Too many sign-ups from here. Try again in an hour.'}, 429);
   const t = now();
@@ -73,9 +88,9 @@ async function subscribe(req, env, json) {
     try { const u = new URL(ep); host = u.protocol === 'https:' ? u.hostname : ''; } catch (e) {}
     if (!PUSH_HOSTS.some(r => r.test(host)) || typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string' || ep.length > 1000)
       return json({error: 'This browser gave an address we do not recognize.'}, 400);
-    await env.DB.prepare(`INSERT INTO subs (addr, kind, keys, zone, town, token, confirmed, created, updated) VALUES (?, 'push', ?, ?, ?, ?, 1, ?, ?)
-      ON CONFLICT(addr) DO UPDATE SET keys = excluded.keys, zone = excluded.zone, town = excluded.town, updated = excluded.updated`)
-      .bind(ep, JSON.stringify({p256dh: keys.p256dh, auth: keys.auth}), zone, town, rand(), t, t).run();
+    await env.DB.prepare(`INSERT INTO subs (addr, kind, keys, zone, town, areas, token, confirmed, created, updated) VALUES (?, 'push', ?, ?, ?, ?, ?, 1, ?, ?)
+      ON CONFLICT(addr) DO UPDATE SET keys = excluded.keys, zone = excluded.zone, town = excluded.town, areas = excluded.areas, updated = excluded.updated`)
+      .bind(ep, JSON.stringify({p256dh: keys.p256dh, auth: keys.auth}), zone, town, list, rand(), t, t).run();
     return json({ok: true});
   }
 
@@ -88,13 +103,13 @@ async function subscribe(req, env, json) {
     const row = await env.DB.prepare('SELECT * FROM subs WHERE addr = ?').bind(email).first();
     const ctoken = rand();
     if (!row) {
-      await env.DB.prepare(`INSERT INTO subs (addr, kind, zone, town, token, confirmed, ctoken, created, updated) VALUES (?, 'email', ?, ?, ?, 0, ?, ?, ?)`)
-        .bind(email, zone, town, rand(), ctoken, t, t).run();
-    } else {
-      await env.DB.prepare('UPDATE subs SET pzone = ?, ptown = ?, ctoken = ?, updated = ? WHERE addr = ?').bind(zone, town, ctoken, t, email).run();
+      await env.DB.prepare(`INSERT INTO subs (addr, kind, zone, town, areas, token, confirmed, ctoken, created, updated) VALUES (?, 'email', ?, ?, ?, ?, 0, ?, ?, ?)`)
+        .bind(email, zone, town, list, rand(), ctoken, t, t).run();
+    } else {   // a change of areas waits for the new confirmation
+      await env.DB.prepare('UPDATE subs SET pareas = ?, ctoken = ?, updated = ? WHERE addr = ?').bind(list, ctoken, t, email).run();
     }
     const link = new URL(req.url); link.pathname = '/confirm'; link.search = '?t=' + ctoken;
-    const place = town ? `${town} (${b.zoneName || zone})` : (b.zoneName || zone);
+    const place = String(b.label || '').replace(/\s+/g, ' ').slice(0, 300) || areas.map(a => a.town || a.zone).join(', ');
     await sendEmail(env, email, 'Confirm your school closing alerts',
       `<p>Someone (hopefully you) asked for NJ School Closing Index alerts for <b>${esc(place)}</b>.</p>
        <p><a href="${link}" style="display:inline-block;background:#0f4c8a;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold">Confirm my alerts</a></p>
@@ -122,9 +137,11 @@ async function emailLink(req, env, url, what) {
     return page(env, what === 'confirm' ? 'One more tap to turn on your alerts.' : 'Stop school closing alerts to this address?',
       `<form method="post"><button>${what === 'confirm' ? 'Confirm my alerts' : 'Unsubscribe'}</button></form>`);
   if (what === 'confirm') {
-    await env.DB.prepare('UPDATE subs SET confirmed = 1, zone = COALESCE(pzone, zone), town = CASE WHEN pzone IS NULL THEN town ELSE ptown END, pzone = NULL, ptown = NULL, ctoken = NULL, updated = ? WHERE addr = ?')
-      .bind(now(), row.addr).run();
-    return page(env, 'You are all set. We will email you when a storm could close schools in your area.', '');
+    let list = areasOf(row);
+    if (row.pareas) try { list = JSON.parse(row.pareas); } catch (e) {}
+    await env.DB.prepare('UPDATE subs SET confirmed = 1, zone = ?, town = ?, areas = ?, pareas = NULL, ctoken = NULL, updated = ? WHERE addr = ?')
+      .bind(list[0].zone, list[0].town, JSON.stringify(list), now(), row.addr).run();
+    return page(env, 'You are all set. We will email you when a storm could close schools in your areas.', '');
   }
   await env.DB.prepare('DELETE FROM subs WHERE addr = ?').bind(row.addr).run();
   return page(env, 'Unsubscribed. You will not get any more emails from us.', '');
@@ -149,8 +166,8 @@ async function sendEmail(env, to, subject, html, text) {
 async function adminList(env, json) {
   await env.DB.prepare('DELETE FROM subs WHERE confirmed = 0 AND created < ?').bind(now() - 7 * 86400).run();
   await env.DB.prepare('DELETE FROM limits WHERE reset < ?').bind(now()).run();
-  const {results} = await env.DB.prepare('SELECT kind, addr, keys, zone, town, token FROM subs WHERE confirmed = 1').all();
-  return json({subs: results.map(r => ({...r, keys: r.keys ? JSON.parse(r.keys) : null})), email: !!(env.BREVO_KEY && env.FROM_EMAIL)});
+  const {results} = await env.DB.prepare('SELECT kind, addr, keys, zone, town, areas, token FROM subs WHERE confirmed = 1').all();
+  return json({subs: results.map(r => ({...r, keys: r.keys ? JSON.parse(r.keys) : null, areas: areasOf(r)})), email: !!(env.BREVO_KEY && env.FROM_EMAIL)});
 }
 
 async function adminGone(req, env, json) {

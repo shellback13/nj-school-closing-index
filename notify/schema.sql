@@ -5,11 +5,13 @@ CREATE TABLE IF NOT EXISTS subs (
   keys      TEXT,                    -- push: {"p256dh": ..., "auth": ...}
   zone      TEXT NOT NULL,           -- area id from zones.json
   town      TEXT,                    -- optional town inside the area
+  areas     TEXT,                    -- JSON [{zone, town}], up to 5; zone/town above = the first
   token     TEXT NOT NULL UNIQUE,    -- unsubscribe link token (stable)
   confirmed INTEGER NOT NULL DEFAULT 0,
   ctoken    TEXT UNIQUE,             -- email: confirm link token (cleared once used)
-  pzone     TEXT,                    -- email: area change waiting for confirmation
+  pzone     TEXT,                    -- (unused, from before areas)
   ptown     TEXT,
+  pareas    TEXT,                    -- email: new area list waiting for confirmation
   created   INTEGER NOT NULL,        -- unix seconds
   updated   INTEGER NOT NULL
 );
@@ -20,3 +22,5 @@ CREATE TABLE IF NOT EXISTS limits (
   n     INTEGER NOT NULL,
   reset INTEGER NOT NULL
 );
+-- Added 2026-12-06 to an existing database with:
+--   ALTER TABLE subs ADD COLUMN areas TEXT; ALTER TABLE subs ADD COLUMN pareas TEXT;

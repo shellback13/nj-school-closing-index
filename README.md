@@ -17,7 +17,7 @@ Burlington, Camden, Ocean and Atlantic counties.
 | `data.json` | Live forecast the page reads |
 | `sample.json` | Made-up storm for the "Show a sample storm" button (`--sample`) |
 | `map.json` | Real town lines (U.S. Census), tagged with their area, merged into area and county outlines; built by `make_map.py` |
-| `alerts.js` | The Alerts button and sign-up box (notifications on this device, or email). `API` and `VAPID` at the top; empty = hidden |
+| `alerts.js` | The Alerts button and sign-up box (notifications on this device, or email, for up to 5 areas). `API`, `VAPID` and `MAX` at the top; empty `API` = hidden |
 | `alerts.py` | Decides what's new and sends the alerts (run by the workflow); remembers what went out in `history/alerts.json` (no personal data) |
 | `notify/` | The Cloudflare Worker that keeps the sign-ups (D1 database, never in this repo) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | What lets the page show notifications (and the red number on the Home Screen icon) and be added to a phone's Home Screen. Icons are drawn by `make_icons.py` |
@@ -42,7 +42,7 @@ The search box finds towns and school districts as you type (from `map.json` and
 
 ## Alerts
 
-People pick an area (and town, optional) under **Alerts**. Two ways to get them:
+People pick up to 5 areas (each with an optional town) under **Alerts**. With more than one, each area alert's title starts with the town or area it's for; a district serving two of them posts once. Two ways to get them:
 
 - **Notifications** on a phone or computer (web push, free). On iPhone/iPad the site must be added to the Home Screen first (iOS 16.4+); the box explains how.
 - **Email**, with a confirmation link first. Sent through Brevo's free plan (300 a day; `alerts.py` stops at 280).

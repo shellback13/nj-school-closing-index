@@ -117,12 +117,33 @@ def served_by(town, zone, districts):
     return own | {x["id"] for x in districts if town in x.get("also_from", [])}
 
 
+def areas_of(s, zones):
+    """A sign-up's areas, [{zone, town}], up to 5 (older sign-ups have one zone/town)."""
+    return [a for a in (s.get("areas") or [{"zone": s["zone"], "town": s.get("town")}]) if a.get("zone") in zones]
+
+
 def for_sub(s, zone_items, dist_items, zones, districts):
-    place = f'{s["town"]} ({zones[s["zone"]]})' if s.get("town") else zones[s["zone"]]
-    items = [dict(it, body=it["body"].replace("{place}", place)) for it in zone_items.get(s["zone"], [])]
-    for did in served_by(s.get("town"), s["zone"], districts):
-        items += dist_items.get(did, [])
-    return place, sorted(items, key=lambda it: -it["rank"])
+    """-> (place label, items for this sign-up). With several areas, each area alert's title says where."""
+    areas, items, seen = areas_of(s, zones), [], set()
+    towns = {}                           # zone -> towns asked for in it (two towns in one area get its alert once)
+    for a in areas:
+        towns.setdefault(a["zone"], []).append(a.get("town"))
+    for z, ts in towns.items():
+        named = [t for t in ts if t]
+        here = " & ".join(named) if named and None not in ts else ""
+        place = f'{here} ({zones[z]})' if here else zones[z]
+        for it in zone_items.get(z, []):
+            it = dict(it, body=it["body"].replace("{place}", place))
+            if len(towns) > 1:
+                it["title"] = f'{here or zones[z]} · {it["title"]}'
+            items.append(it)
+    for a in areas:
+        for did in served_by(a.get("town"), a["zone"], districts):
+            if did not in seen:          # a district serving two of the areas is sent once
+                seen.add(did)
+                items += dist_items.get(did, [])
+    label = ", ".join(a.get("town") or zones[a["zone"]] for a in areas)
+    return label, sorted(items, key=lambda it: -it["rank"])
 
 
 _vapid = None
@@ -198,14 +219,15 @@ def main():
     can_email = subs.get("email") and os.environ.get("BREVO_KEY") and os.environ.get("FROM_EMAIL")
     counts, gone, emails = {}, [], 0
     for s in subs["subs"]:
-        if s["zone"] not in zones:
+        if not areas_of(s, zones):
             continue
         if test:
             if s["token"] != test:
                 continue
-            place = f'{s["town"]} ({zones[s["zone"]]})' if s.get("town") else zones[s["zone"]]
+            areas = areas_of(s, zones)
+            place = "; ".join(f'{a["town"]} ({zones[a["zone"]]})' if a.get("town") else zones[a["zone"]] for a in areas)
             items = [{"rank": 9, "title": "Test alert from the NJ School Closing Index", "body": f"Alerts are on for {place}. This is only a test.",
-                      "url": SITE + "#" + s["zone"], "tag": "test"}]
+                      "url": SITE + "#" + areas[0]["zone"], "tag": "test"}]
         else:
             place, items = for_sub(s, zone_items, dist_items, zones, districts)
         if not items:
