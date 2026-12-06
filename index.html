@@ -68,7 +68,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffb000;outline-offset:2p
 .sugg li{padding:7px 10px;border-radius:8px;cursor:pointer;font-size:15px}
 .sugg li[aria-selected=true],.sugg li:hover{background:var(--panel)}
 .sugg li small{display:block;color:var(--soft);font-size:12.5px}
-.mmsg{margin:4px 0 0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13.5px}
+.mmsg{margin:4px 0 0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px;box-shadow:0 6px 20px #0004}
+.mmsg .mk{display:flex;align-items:center;gap:6px;margin-top:7px;font:700 14px Overpass,sans-serif;border:0;border-radius:9px;padding:8px 12px;cursor:pointer;background:#ffd43b;color:#1b1400;min-height:40px}
+.mmsg .mk[disabled]{background:var(--panel);color:var(--ink);cursor:default}
 .mnum{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font:800 14px Overpass,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px #0007;pointer-events:none}
 .mnum b{position:absolute;top:-9px;right:-12px;font-size:10.5px;line-height:15px;width:15px;border-radius:3px;border:1.5px solid #fff;text-align:center}
 .mapwrap.dim .mnum{opacity:.45}
@@ -253,7 +255,13 @@ const inZone = (x, z) => (x.zones || [x.zone]).includes(z);
 const zoneReports = (z, k) => reportsFor(k).filter(r => inZone(dist(r.id), z));
 const summary = list => { const c = {}; list.forEach(r => c[r.type] = (c[r.type] || 0) + 1); return ORDER.filter(t => c[t]).map(t => SAY[t](c[t])).join(', '); };
 const topKind = list => ORDER.find(t => list.some(r => r.type === t));
-try { mine = localStorage.getItem('njsci-mine'); } catch (e) {}
+let mineTown = null;
+try { mine = localStorage.getItem('njsci-mine'); mineTown = localStorage.getItem('njsci-mine-town'); } catch (e) {}
+function setMine(z, town) {   // the star in the list and the button under a search both land here
+  mine = z; mineTown = z ? town || null : null;
+  try { z ? localStorage.setItem('njsci-mine', z) : localStorage.removeItem('njsci-mine'); mineTown ? localStorage.setItem('njsci-mine-town', mineTown) : localStorage.removeItem('njsci-mine-town'); } catch (x) {}
+  drawList(); drawMine();
+}
 
 const dateOf = d => { const [y, m, dd] = d.date.split('-').map(Number); return new Date(y, m - 1, dd); };
 const weekday = d => dateOf(d).toLocaleDateString('en-US', {weekday: 'long'});
@@ -374,6 +382,15 @@ function openArea(z, town, {fly = true, scroll = true} = {}) {
 // search: towns and districts as you type; a street address goes to OpenStreetMap's search on Enter
 let hits = [], cur = -1;
 const say = t => { $('#mmsg').hidden = !t; $('#mmsg').textContent = t || ''; };
+let lastFound = null;
+function found(text, z, town) {   // a search landed on an area: say where, and offer to keep it
+  lastFound = {text, z, town};
+  const name = zone(z).name, here = town ? `${esc(town)} is in <b>${esc(name)}</b>.` : `Area: <b>${esc(name)}</b>.`, isMine = mine === z && (mineTown || null) === (town || null);
+  $('#mmsg').hidden = false;
+  $('#mmsg').innerHTML = `${text ? esc(text) + '<br>' : ''}${here}` + (isMine ? '<button type="button" class="mk" disabled>★ Saved as your area</button>'
+    : `<button type="button" class="mk" id="mkMine">★ Make this my area</button>`);
+}
+$('#mmsg').onclick = e => { if (e.target.closest('#mkMine') && lastFound) { setMine(lastFound.z, lastFound.town); found(lastFound.text, lastFound.z, lastFound.town); $('#mine').scrollIntoView({block: 'nearest', behavior: 'smooth'}); } };
 function suggest(q) {
   q = q.trim().toLowerCase(); if (q.length < 2 || !shapes) return [];
   const out = shapes.towns.features.filter(f => f.properties.label.toLowerCase().includes(q)).map(f => ({kind: 'town', label: f.properties.label, sub: `${countyName('34' + f.properties.COUNTYFP)} County · ${zone(f.properties.zone).name}`, f}))
@@ -384,14 +401,14 @@ function showSugg() { $('#msugg').hidden = !hits.length; $('#mq').setAttribute('
 function goTo(lon, lat, what) {
   const f = townAt(lon, lat); setPin([lon, lat]);
   if (!f) { say(`${what} is outside Burlington, Camden, Ocean and Atlantic counties.`); M?.flyTo({center: [lon, lat], zoom: 10}); return; }
-  say(`${what}: ${f.properties.label}, ${countyName('34' + f.properties.COUNTYFP)} County.`);
-  openArea(f.properties.zone, f.properties.label, {fly: false});
+  openArea(f.properties.zone, f.properties.label, {fly: false, scroll: innerWidth > 860});
+  found(`${what}: ${f.properties.label}, ${countyName('34' + f.properties.COUNTYFP)} County.`, f.properties.zone, f.properties.label);
   M?.flyTo({center: [lon, lat], zoom: 12, padding: mapPad()});
 }
 function choose(h) {
   hits = []; showSugg(); $('#mq').value = h.label;
-  if (h.kind === 'town') { setPin(null); say(''); openArea(h.f.properties.zone, h.f.properties.label); }
-  else if (h.kind === 'district') { setPin(null); say(`${h.d.name} serves ${join(h.d.towns)}.`); openArea(h.d.zone, null); }
+  if (h.kind === 'town') { setPin(null); openArea(h.f.properties.zone, h.f.properties.label, {scroll: innerWidth > 860}); found('', h.f.properties.zone, h.f.properties.label); }
+  else if (h.kind === 'district') { setPin(null); openArea(h.d.zone, null, {scroll: innerWidth > 860}); found(`${h.d.name} serves ${join(h.d.towns)}.`, h.d.zone, null); }
   else goTo(h.lon, h.lat, h.label.split(', ')[0]);
 }
 const place = (name, n) => { const p = name.split(', '); if (/^\d+[A-Za-z]?$/.test(p[0]) && p[1]) p.splice(0, 2, p[0] + ' ' + p[1]); return p.slice(0, n).join(', '); };   // "200, Main Street, ..." -> "200 Main Street, ..."
@@ -492,8 +509,9 @@ function drawMine() {
   if (!z) { $('#mine').innerHTML = ''; return; }
   const v = val(z.id, day) ?? 0, d = data.days[day];
   const what = mode === 'i' ? 'closing' : 'delayed opening';
-  $('#mine').innerHTML = `<div class="mine"><span class="big" style="${chip(v)}">${v}</span><div><p class="t">Your area: ${esc(z.name)}</p>
-    <p>${esc(d.label)}: ${d.off ? esc(d.why) + ', no school' : `${WORD[v].toLowerCase()} of a ${what}`}. Tap the star in the list to change it.</p></div></div>`;
+  const t = mineTown && z.towns.split(', ').includes(mineTown) ? mineTown : null;
+  $('#mine').innerHTML = `<div class="mine"><span class="big" style="${chip(v)}">${v}</span><div><p class="t">Your area: ${t ? `${esc(t)} <span style="font-weight:600;color:var(--soft)">(${esc(z.name)})</span>` : esc(z.name)}</p>
+    <p>${esc(d.label)}: ${d.off ? esc(d.why) + ', no school' : `${WORD[v].toLowerCase()} of a ${what}`}. Change it with the star in the list or the search on the map.</p></div></div>`;
 }
 
 function drawWeek() {
@@ -527,7 +545,7 @@ $('#mDelay').onclick = () => { mode = 'd'; render(); };
 $('#days').onclick = e => { const b = e.target.closest('button'); if (b) { day = +b.dataset.k; render(); } };
 $('#list').onclick = e => {
   const s = e.target.closest('[data-star]');
-  if (s) { mine = mine === s.dataset.star ? null : s.dataset.star; try { mine ? localStorage.setItem('njsci-mine', mine) : localStorage.removeItem('njsci-mine'); } catch (x) {} drawList(); drawMine(); return; }
+  if (s) { setMine(mine === s.dataset.star ? null : s.dataset.star, null); if (lastFound) found(lastFound.text, lastFound.z, lastFound.town); return; }
   const b = e.target.closest('.zbtn'); if (b) pick(b.dataset.z);
 };
 $('#week').onclick = e => { const b = e.target.closest('button'); if (b) { day = +b.dataset.k; open = b.dataset.z; render(); $('#map').scrollIntoView({block: 'nearest', behavior: 'smooth'}); } };
