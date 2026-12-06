@@ -4,7 +4,6 @@
   python3 build_index.py            -> data.json   (live forecast)
   python3 build_index.py --if-due   -> same, but only if data.json is older than FRESH_MINUTES
   python3 build_index.py --sample   -> sample.json (made-up storm, same math)
-  python3 build_index.py --geo      -> geo.json    (map shapes, only needed once)
 
 Sources: Open-Meteo (seven weather models) and the National Weather Service gridpoint
 forecast. The scoring rules here are the ones explained on how-it-works.html; keep the
@@ -351,47 +350,6 @@ def made_up_reports(out):
     return reports
 
 
-def geo():
-    src = json.loads((HERE / "nj-counties.geojson").read_text())
-    cfg = json.loads((HERE / "zones.json").read_text())
-    k, cx = 400, math.cos(math.radians(39.9))
-    proj = lambda lon, lat: (round((lon + 75.6) * cx * k, 1), round((41.4 - lat) * k, 1))
-    counties, box = [], [1e9, 1e9, -1e9, -1e9]
-    for f in src["features"]:
-        g = f["geometry"]
-        polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
-        fips = f["properties"]["GEOID"]
-        d = ""
-        for poly in polys:
-            for ring in poly:
-                pts = [proj(*p) for p in ring]
-                d += "M" + "L".join(f"{x},{y}" for x, y in pts) + "Z"
-                if fips in cfg["counties"]:
-                    for x, y in pts:
-                        box = [min(box[0], x), min(box[1], y), max(box[2], x), max(box[3], y)]
-        counties.append({"fips": fips, "name": f["properties"]["NAME"], "active": fips in cfg["counties"], "d": d})
-    pts = {z["id"]: list(proj(z["lon"], z["lat"])) for z in cfg["zones"]}
-    # Pins are 28 units wide: nudge apart any that would overlap (the forecast point itself doesn't move).
-    for _ in range(300):
-        moved = False
-        for a in pts:
-            for b in pts:
-                if a < b:
-                    (ax, ay), (bx, by) = pts[a], pts[b]
-                    dx, dy = bx - ax, by - ay
-                    d = math.hypot(dx, dy) or 0.01
-                    if d < 35:
-                        push = (35 - d) / 2 + 0.1
-                        ux, uy = dx / d, dy / d
-                        pts[a] = [ax - ux * push, ay - uy * push]
-                        pts[b] = [bx + ux * push, by + uy * push]
-                        moved = True
-        if not moved:
-            break
-    pts = {k: [round(x, 1), round(y, 1)] for k, (x, y) in pts.items()}
-    return {"counties": counties, "active_box": box, "points": pts}
-
-
 def write(name, obj):
     (HERE / name).write_text(json.dumps(obj, separators=(",", ":")))
     print("wrote", name, (HERE / name).stat().st_size, "bytes")
@@ -400,9 +358,6 @@ def write(name, obj):
 def main():
     cfg = json.loads((HERE / "zones.json").read_text())
     now = dt.datetime.now(TZ).replace(tzinfo=None)
-    if "--geo" in sys.argv:
-        write("geo.json", geo())
-        return
     if "--sample" in sys.argv:
         out = build(cfg, made_up_storm(cfg, now), now, sample=True)
         out["reports"] = made_up_reports(out)

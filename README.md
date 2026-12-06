@@ -16,19 +16,25 @@ Burlington, Camden, Ocean and Atlantic counties.
 | `districts.json` | The 124 districts: area, website |
 | `data.json` | Live forecast the page reads |
 | `sample.json` | Made-up storm for the "Show a sample storm" button (`--sample`) |
-| `geo.json` | Map shapes (built once from `nj-counties.geojson`, Census TIGERweb) |
+| `map.json` | Real town lines (U.S. Census), tagged with their area, merged into area and county outlines; built by `make_map.py` |
 
 ## Run
 
 ```bash
 python3 build_index.py            # live forecast -> data.json
 python3 build_index.py --sample   # sample storm  -> sample.json
-python3 build_index.py --geo      # map shapes    -> geo.json (after adding counties)
+python3 make_map.py               # town lines    -> map.json (needs Node; rerun after changing the towns in zones.json)
 ```
 
 Preview locally: `python3 -m http.server 8795`, then open http://localhost:8795.
 
 Updates: `.github/workflows/update.yml` runs on a schedule and on every push (the Mac's closings check pushes every 30 minutes): the forecast build, then `check_closings.py`; it commits the new data and deploys GitHub Pages from `main`. To stay under Open-Meteo's free limits, scheduled and home-check runs use `build_index.py --if-due`: the forecast is rebuilt only when it is 50+ minutes old with snow or ice in sight, or 170+ minutes old in a quiet week (`FRESH_MINUTES`). If Open-Meteo refuses (HTTP 429), the build backs off, retries, and keeps the last forecast if it is under 6 hours old (`KEEP_HOURS`) instead of failing the run. District checks follow the storm (`check_closings.py`): every run when an area is wintry today or tomorrow, every 3 hours (`--if-due`, `SOON_MINUTES`) when it is only 2 to 3 days out, and none when nothing is wintry in the next `DAYS_AHEAD` days. Then status.json gets `"idle": true` once (so nothing more is pushed) and the page says checks are paused. The Pages deploy is retried once a minute later.
+
+## The map
+
+`index.html` draws a street map with MapLibre GL (loaded from unpkg, pinned to 4.7.1 with an integrity hash) and OpenFreeMap's free "positron" tiles (no key, no account). Our colors sit under the map's road and town labels: each town in `map.json` is filled with its area's color; area outlines, county outlines, and a numbered badge per area go on top. Pointing at a town shows its name, area and chance; clicking opens that area in the list beside it.
+
+The search box finds towns and school districts as you type (from `map.json` and `districts.json`, no outside call). Anything else, such as a street address, goes to OpenStreetMap's Nominatim search when Enter is pressed (bounded to the four counties, one request per search). "Use my location" asks the browser; the spot is matched to a town in the page itself and never sent anywhere. The opened area then says which districts serve that town (its own district first, then where it sends students, from `also_from`). If the map library or tiles can't load, the list and the search still work.
 
 ## Reported closings
 

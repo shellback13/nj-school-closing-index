@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
 <style>
 /* VOICE everyday: a parent or teacher checking the night before, calm and plain
    IDEA a road-sign blue snow-day board: one answer up top, then each area's number like a closings list
@@ -56,17 +57,28 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffb000;outline-offset:2p
 .mine .t{font-weight:800;font-size:19px;line-height:1.2}
 .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
 .mapbox{position:sticky;top:16px}
-.map{width:100%;height:auto;display:block}
-.map path{stroke:var(--bg);stroke-width:1.2;stroke-linejoin:round}
-.map .act{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.55}
-.map .pin{cursor:pointer}
-.map .pin circle{stroke:var(--bg);stroke-width:3}
-.map .pin.sel circle{stroke:var(--ink);stroke-width:3.5}
-.map text{font-family:Overpass,sans-serif;pointer-events:none}
-.map .cl{font-size:12px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
-.map .num{font-size:14px;font-weight:800;text-anchor:middle;dominant-baseline:central}
-.map .sea{font-size:12px;font-style:italic;fill:var(--soft)}
-.map.dim .pin{opacity:.45}
+.mapwrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);height:clamp(420px,64vh,640px);background:var(--land)}
+#map{position:absolute;inset:0}
+.mfind{position:absolute;z-index:3;top:12px;left:12px;right:12px;max-width:400px}
+.mfind .box{display:flex;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 6px 20px #0005}
+.mfind input{flex:1;min-width:0;font:inherit;font-size:15px;padding:8px 10px;border:0;background:none;color:var(--ink)}
+.mfind input:focus{outline:none}.mfind .box:focus-within{outline:3px solid #ffb000;outline-offset:1px}
+.mfind .loc{flex:none;display:grid;place-items:center;width:40px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);cursor:pointer}
+.sugg{list-style:none;margin:4px 0 0;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0006;max-height:300px;overflow:auto}
+.sugg li{padding:7px 10px;border-radius:8px;cursor:pointer;font-size:15px}
+.sugg li[aria-selected=true],.sugg li:hover{background:var(--panel)}
+.sugg li small{display:block;color:var(--soft);font-size:12.5px}
+.mmsg{margin:4px 0 0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13.5px}
+.mnum{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font:800 14px Overpass,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px #0007;pointer-events:none}
+.mnum b{position:absolute;top:-9px;right:-12px;font-size:10.5px;line-height:15px;width:15px;border-radius:3px;border:1.5px solid #fff;text-align:center}
+.mapwrap.dim .mnum{opacity:.45}
+.maplibregl-popup-content{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:14px/1.35 Overpass,sans-serif;padding:7px 10px;box-shadow:0 8px 24px #0007}
+.maplibregl-popup-tip{display:none}
+.maplibregl-popup-content b{display:block}
+.maplibregl-popup-content .sc{display:inline-block;min-width:22px;text-align:center;border-radius:6px;font-weight:800;margin-right:6px}
+.maplibregl-ctrl-attrib{font-size:11px}
+.here{background:var(--panel);border-left:4px solid #5b9fd8;border-radius:8px;padding:8px 12px;margin:0 0 12px}
+.nomap{display:grid;place-items:center;height:100%;padding:20px;text-align:center;color:var(--soft)}
 .legend{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px;margin-top:12px}
 .legend span{height:26px;display:grid;place-items:center;font-size:13px;font-weight:800;border-radius:4px}
 .legend+p{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin:4px 0 0}
@@ -135,11 +147,9 @@ footer p{margin:0 0 6px;max-width:80ch}
 .repg li small{display:block;color:var(--soft);font-size:13px}
 .repg q{display:block;font-size:13px;margin-top:3px;quotes:none;color:var(--soft);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .empty{background:var(--panel);border-radius:12px;padding:14px 16px;margin:6px 0 0;max-width:none}
-.map .tag rect{stroke:var(--bg);stroke-width:2}
-.map .tag text{font-size:11px;font-weight:800;text-anchor:middle;dominant-baseline:central}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.mapbox{position:static}}
 @media(max-width:600px){.zdet{padding-left:4px}.how{grid-template-columns:minmax(0,1fr)}.zw{display:none}.legend span{font-size:12px}}
-@media(prefers-reduced-motion:no-preference){.map .pin circle,.badge,td button{transition:fill .35s,background-color .35s}}
+@media(prefers-reduced-motion:no-preference){.badge,td button{transition:fill .35s,background-color .35s}}
 </style>
 </head>
 <body>
@@ -172,10 +182,18 @@ footer p{margin:0 0 6px;max-width:80ch}
       <div id="mine"></div>
       <div class="grid">
         <div class="mapbox">
-          <svg class="map" id="map" role="img" aria-label="Map of the four counties with each school area's number"></svg>
+          <div class="mapwrap" id="mapwrap">
+            <div id="map" role="region" aria-label="Map of the school areas. Every area is also in the list."></div>
+            <div class="mfind">
+              <div class="box"><input id="mq" type="search" placeholder="Your town, school district or address" autocomplete="off" role="combobox" aria-label="Find your area: town, school district or street address" aria-expanded="false" aria-controls="msugg">
+                <button type="button" class="loc" id="mloc" title="Use my location" aria-label="Use my location"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 8a4 4 0 100 8 4 4 0 000-8zm9 3h-2.07A7 7 0 0013 5.07V3h-2v2.07A7 7 0 005.07 11H3v2h2.07A7 7 0 0011 18.93V21h2v-2.07A7 7 0 0018.93 13H21v-2zm-9 6a5 5 0 110-10 5 5 0 010 10z"/></svg></button></div>
+              <ul class="sugg" id="msugg" role="listbox" hidden></ul>
+              <p class="mmsg" id="mmsg" role="status" hidden></p>
+            </div>
+          </div>
           <div class="legend" id="legend"></div>
           <p><span>Open as normal</span><span>Toss-up</span><span>Very likely</span></p>
-          <p class="note">Tap a number or an area for the details. A letter beside a number means a district there has posted a <b>C</b>losing, <b>D</b>elayed opening, <b>E</b>arly dismissal or <b>V</b>irtual day. Faded counties are coming later.</p>
+          <p class="note">Point at or tap any town to see its area; tap to open the details in the list. Search your town, school district or street address, or use your location. A letter beside a number means a district there has posted a <b>C</b>losing, <b>D</b>elayed opening, <b>E</b>arly dismissal or <b>V</b>irtual day.</p>
         </div>
         <div id="list"><p class="err">Loading…</p></div>
       </div>
@@ -209,10 +227,11 @@ footer p{margin:0 0 6px;max-width:80ch}
 <footer class="band">
   <div class="wrap">
     <p><b>Not an official announcement.</b> Only your school district can close or delay school. Always check its website, app or phone alerts.</p>
-    <p id="srcs">Forecast sources: Open-Meteo weather models and the National Weather Service. County shapes: U.S. Census Bureau.</p>
+    <p id="srcs">Forecast sources: Open-Meteo weather models and the National Weather Service. Town and county lines: U.S. Census Bureau. Street map: OpenFreeMap and OpenStreetMap contributors. Address search: OpenStreetMap Nominatim.</p>
   </div>
 </footer>
 
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -222,7 +241,8 @@ const WORD = ['Open as normal','Open as normal','Small chance','Small chance','S
 const ink = v => v >= 9 ? '#fff' : v === 0 ? 'var(--ink)' : '#0f1d2b';
 const chip = v => `background:${COL[v]};color:${ink(v)}`;
 const STAR = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="currentColor"/></svg>';
-let cfg, geo, live, sample, data, mode = 'i', day = 0, open = null, mine = null, status = null, districts = [];
+let cfg, shapes, live, sample, data, mode = 'i', day = 0, open = null, mine = null, status = null, districts = [];
+let M = null, numMarkers = [], townSel = null, pinMarker = null, hoverZ = null;   // the street map
 window.NJSCI = () => ({cfg, data, day, area: open || mine, val});   // read by extras.js (share, feedback)
 const KIND = {closed: ['Closed', 'C', '#dc3a30', '#fff'], virtual: ['Virtual day', 'V', '#82bae5', '#0f1d2b'], delayed: ['Delayed opening', 'D', '#ffd43b', '#1b1400'], early: ['Early dismissal', 'E', '#ff8f3a', '#1b1400']};
 const ORDER = ['closed', 'virtual', 'delayed', 'early'];
@@ -265,35 +285,149 @@ function drawDays() {
   }).join('');
 }
 
-function drawMap() {
-  const [x0, y0, x1, y1] = geo.active_box, px = (x1 - x0) * .08, py = (y1 - y0) * .05;
-  const svg = $('#map');
-  svg.setAttribute('viewBox', `${x0 - px} ${y0 - py} ${x1 - x0 + 2 * px} ${y1 - y0 + 2 * py}`);
-  svg.classList.toggle('dim', !!data.days[day].off);
-  const P = (lon, lat) => [(lon + 75.6) * Math.cos(39.9 * Math.PI / 180) * 400, (41.4 - lat) * 400];
-  const shapes = geo.counties.map(c => {
-    if (!c.active) return `<path d="${c.d}" fill="var(--off)" stroke="var(--line)"/>`;
-    const mx = Math.max(0, ...cfg.zones.filter(z => z.county === c.fips).map(z => val(z.id, day) ?? 0));
-    return `<path class="act" d="${c.d}" fill="${mx ? `color-mix(in srgb, ${COL[mx]} 38%, var(--land))` : 'var(--land)'}"/>`;
-  }).join('');
-  const labels = [['Burlington', -74.60, 39.735], ['Ocean', -74.33, 39.83], ['Atlantic', -74.70, 39.475], ['Camden', -74.94, 39.655]]
-    .map(([t, lon, lat]) => { const [x, y] = P(lon, lat); return `<text class="cl" x="${x}" y="${y}" text-anchor="middle">${t}</text>`; }).join('');
-  const [sx, sy] = P(-74.15, 39.42);
-  const pins = cfg.zones.map(z => {
-    const [x, y] = geo.points[z.id], v = val(z.id, day) ?? 0;
-    const t = topKind(zoneReports(z.id, day)), K = t && KIND[t];
-    const tag = K ? `<g class="tag"><rect x="${x + 7}" y="${y - 22}" width="15" height="15" rx="3" fill="${K[2]}"/><text x="${x + 14.5}" y="${y - 14}" fill="${K[3]}">${K[1]}</text></g>` : '';
-    return `<g class="pin${open === z.id ? ' sel' : ''}" data-z="${z.id}" tabindex="0" role="button" aria-label="${esc(z.name)}: ${v} out of 10${K ? ', ' + K[0] + ' reported' : ''}"><circle cx="${x}" cy="${y}" r="14" fill="${COL[v]}"/><text class="num" x="${x}" y="${y + 1}" fill="${ink(v)}">${v}</text>${tag}</g>`;
-  }).join('');
-  svg.innerHTML = shapes + labels + `<text class="sea" x="${sx}" y="${sy}">Atlantic Ocean</text>` + pins;
+// ---------- the street map (MapLibre + OpenFreeMap tiles; real Census town lines from map.json) ----------
+const ZERO = '#9fb1c1';
+const colorOf = z => { const v = val(z, day) ?? 0; return v ? COL[v] : ZERO; };
+const bounds = fs => { let b = [180, 90, -180, -90]; const w = c => typeof c[0] === 'number' ? (b = [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])]) : c.forEach(w); fs.forEach(f => w(f.geometry.coordinates)); return [[b[0], b[1]], [b[2], b[3]]]; };
+const mapPad = () => innerWidth > 860 ? {top: 80, left: 30, right: 30, bottom: 30} : {top: 80, left: 16, right: 16, bottom: 16};
+function inRing(x, y, r) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+const inShape = (x, y, g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).some(p => inRing(x, y, p[0]) && !p.slice(1).some(h => inRing(x, y, h)));
+const townAt = (lon, lat) => shapes.towns.features.find(f => inShape(lon, lat, f.geometry));
+function labelPoint(g) {   // inside the largest piece: middle of its widest run across the middle
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+  const big = polys.map(p => [p, bounds([{geometry: {coordinates: p[0]}}])]).sort((a, b) => (b[1][1][0] - b[1][0][0]) * (b[1][1][1] - b[1][0][1]) - (a[1][1][0] - a[1][0][0]) * (a[1][1][1] - a[1][0][1]))[0];
+  const ring = big[0][0], y = (big[1][0][1] + big[1][1][1]) / 2, xs = [];
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y)) xs.push((xj - xi) * (y - yi) / (yj - yi) + xi); }
+  xs.sort((a, b) => a - b); let best = [(big[1][0][0] + big[1][1][0]) / 2, y], w = -1;
+  for (let i = 0; i + 1 < xs.length; i += 2) if (xs[i + 1] - xs[i] > w) { w = xs[i + 1] - xs[i]; best = [(xs[i] + xs[i + 1]) / 2, y]; }
+  return best;
 }
+function servedBy(town) {   // districts for a town: its own first, then the ones it sends students to
+  const own = districts.filter(d => d.towns.includes(town));
+  return own.concat(districts.filter(d => !own.includes(d) && (d.also_from || []).includes(town)));
+}
+
+function initMap() {
+  try {
+    M = new maplibregl.Map({container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', bounds: bounds(shapes.counties.features), fitBoundsOptions: {padding: mapPad()},
+      minZoom: 7, maxZoom: 16, cooperativeGestures: true, attributionControl: {compact: true}});
+  } catch (e) { $('#map').innerHTML = '<p class="nomap">The map could not load on this device. Every area is in the list, and the search above still works.</p>'; M = null; return; }
+  M.addControl(new maplibregl.NavigationControl({showCompass: false}), 'bottom-right');
+  const popup = new maplibregl.Popup({closeButton: false, closeOnClick: false, offset: 12, maxWidth: '260px'});
+  M.on('load', () => {
+    const firstLabel = M.getStyle().layers.find(l => l.type === 'symbol')?.id;   // our colors go under the map's town and road names
+    M.addSource('towns', {type: 'geojson', data: townData()});
+    M.addSource('areas', {type: 'geojson', data: shapes.areas});
+    M.addSource('counties', {type: 'geojson', data: shapes.counties});
+    M.addSource('sel', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    M.addLayer({id: 'towns-fill', type: 'fill', source: 'towns', paint: {'fill-color': ['get', 'color'],
+      'fill-opacity': ['+', ['case', ['==', ['get', 'v'], 0], .2, .55], ['case', ['boolean', ['feature-state', 'hover'], false], .25, 0]]}}, firstLabel);
+    M.addLayer({id: 'towns-line', type: 'line', source: 'towns', minzoom: 9.5, paint: {'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 9.5, .5, 13, 1.6], 'line-opacity': .85}}, firstLabel);
+    M.addLayer({id: 'areas-line', type: 'line', source: 'areas', paint: {'line-color': '#0f1d2b', 'line-width': 1.2, 'line-opacity': .5}});
+    M.addLayer({id: 'counties-line', type: 'line', source: 'counties', paint: {'line-color': '#0f1d2b', 'line-width': 2.6, 'line-opacity': .8}});
+    M.addLayer({id: 'sel-line', type: 'line', source: 'sel', paint: {'line-color': '#1d6fd1', 'line-width': 4.5}});
+    M.on('mousemove', 'towns-fill', e => {
+      const p = e.features[0].properties, v = val(p.zone, day) ?? 0;
+      M.getCanvas().style.cursor = 'pointer';
+      if (hoverZ !== p.zone) { setHover(hoverZ, false); setHover(p.zone, true); hoverZ = p.zone; }
+      popup.setLngLat(e.lngLat).setHTML(`<b>${esc(p.label)}</b>${esc(zone(p.zone).name)}<br><span class="sc" style="${chip(v)}">${v}</span>${WORD[v]}`).addTo(M);
+    });
+    M.on('mouseleave', 'towns-fill', () => { M.getCanvas().style.cursor = ''; setHover(hoverZ, false); hoverZ = null; popup.remove(); });
+    M.on('click', 'towns-fill', e => { const p = e.features[0].properties; setPin(null); openArea(p.zone, p.label, {fly: false}); });
+    drawMap();
+    ready = true;
+    M.resize();   // the page may have laid out after the map was made
+    refit();
+  });
+  // keep the whole area in view when the box changes size (phone turned, window resized), unless the visitor moved the map
+  M.on('movestart', e => { if (e.originalEvent) moved = true; });
+  new ResizeObserver(() => { M.resize(); if (!moved) refit(); }).observe($('#mapwrap'));
+}
+let moved = false, ready = false;
+const refit = () => ready && M.fitBounds(bounds(open ? shapes.areas.features.filter(f => f.properties.zone === open) : shapes.counties.features), {padding: mapPad(), maxZoom: 12, duration: 0});
+const townData = () => ({type: 'FeatureCollection', features: shapes.towns.features.map((f, i) => ({...f, id: i, properties: {...f.properties, color: colorOf(f.properties.zone), v: val(f.properties.zone, day) ?? 0}}))});
+function setHover(z, on) { if (z && M) shapes.towns.features.forEach((f, i) => { if (f.properties.zone === z) M.setFeatureState({source: 'towns', id: i}, {hover: on}); }); }
+function setPin(ll) { if (pinMarker) { pinMarker.remove(); pinMarker = null; } if (ll && M) pinMarker = new maplibregl.Marker({color: '#1d6fd1'}).setLngLat(ll).addTo(M); }
+
+function drawMap() {
+  $('#mapwrap').classList.toggle('dim', !!data.days[day].off);
+  if (!M || !M.getSource('towns')) return;
+  M.getSource('towns').setData(townData());
+  M.getSource('sel').setData({type: 'FeatureCollection', features: open ? shapes.areas.features.filter(f => f.properties.zone === open) : []});
+  numMarkers.forEach(m => m.remove());
+  numMarkers = shapes.areas.features.map(f => {
+    const z = f.properties.zone, v = val(z, day) ?? 0, t = topKind(zoneReports(z, day)), K = t && KIND[t], el = document.createElement('div');
+    el.className = 'mnum'; el.style.cssText = chip(v); el.textContent = v;
+    if (K) el.insertAdjacentHTML('beforeend', `<b style="background:${K[2]};color:${K[3]}">${K[1]}</b>`);
+    return new maplibregl.Marker({element: el}).setLngLat(labelPoint(f.geometry)).addTo(M);
+  });
+}
+
+// open an area in the list (and on the map); `town` adds "who serves this town" to its details
+function openArea(z, town, {fly = true, scroll = true} = {}) {
+  open = z; townSel = town || null;
+  drawList(); drawMap();
+  if (fly && M) M.fitBounds(bounds(shapes.areas.features.filter(f => f.properties.zone === z)), {padding: mapPad(), maxZoom: 12, duration: 700});
+  if (scroll) document.querySelector(`.zbtn[data-z="${z}"]`)?.scrollIntoView({block: 'start', behavior: 'smooth'});
+}
+
+// search: towns and districts as you type; a street address goes to OpenStreetMap's search on Enter
+let hits = [], cur = -1;
+const say = t => { $('#mmsg').hidden = !t; $('#mmsg').textContent = t || ''; };
+function suggest(q) {
+  q = q.trim().toLowerCase(); if (q.length < 2 || !shapes) return [];
+  const out = shapes.towns.features.filter(f => f.properties.label.toLowerCase().includes(q)).map(f => ({kind: 'town', label: f.properties.label, sub: `${countyName('34' + f.properties.COUNTYFP)} County · ${zone(f.properties.zone).name}`, f}))
+    .concat(districts.filter(d => d.name.toLowerCase().includes(q)).map(d => ({kind: 'district', label: d.name, sub: `School district · ${zone(d.zone).name}`, d})));
+  return out.sort((a, b) => b.label.toLowerCase().startsWith(q) - a.label.toLowerCase().startsWith(q) || a.label.localeCompare(b.label)).slice(0, 8);
+}
+function showSugg() { $('#msugg').hidden = !hits.length; $('#mq').setAttribute('aria-expanded', !!hits.length); $('#msugg').innerHTML = hits.map((h, i) => `<li role="option" data-i="${i}" aria-selected="${i === cur}">${esc(h.label)}<small>${esc(h.sub)}</small></li>`).join(''); }
+function goTo(lon, lat, what) {
+  const f = townAt(lon, lat); setPin([lon, lat]);
+  if (!f) { say(`${what} is outside Burlington, Camden, Ocean and Atlantic counties.`); M?.flyTo({center: [lon, lat], zoom: 10}); return; }
+  say(`${what}: ${f.properties.label}, ${countyName('34' + f.properties.COUNTYFP)} County.`);
+  openArea(f.properties.zone, f.properties.label, {fly: false});
+  M?.flyTo({center: [lon, lat], zoom: 12, padding: mapPad()});
+}
+function choose(h) {
+  hits = []; showSugg(); $('#mq').value = h.label;
+  if (h.kind === 'town') { setPin(null); say(''); openArea(h.f.properties.zone, h.f.properties.label); }
+  else if (h.kind === 'district') { setPin(null); say(`${h.d.name} serves ${join(h.d.towns)}.`); openArea(h.d.zone, null); }
+  else goTo(h.lon, h.lat, h.label.split(', ')[0]);
+}
+const place = (name, n) => { const p = name.split(', '); if (/^\d+[A-Za-z]?$/.test(p[0]) && p[1]) p.splice(0, 2, p[0] + ' ' + p[1]); return p.slice(0, n).join(', '); };   // "200, Main Street, ..." -> "200 Main Street, ..."
+async function addressSearch(q) {
+  say('Looking up that address…');
+  try {
+    const r = await (await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({q, format: 'jsonv2', countrycodes: 'us', viewbox: '-75.25,40.25,-73.95,39.25', bounded: 1, limit: 5}))).json();
+    if (!r.length) return say('No match in the four counties. Try a street and town, like "12 Main St, Lumberton".');
+    const seen = new Set(), uniq = r.filter(x => { const k = place(x.display_name, 3); return !seen.has(k) && seen.add(k); });
+    if (uniq.length === 1) return goTo(+uniq[0].lon, +uniq[0].lat, place(uniq[0].display_name, 1));
+    hits = uniq.map(x => ({kind: 'addr', label: place(x.display_name, 3), sub: 'Address', lon: +x.lon, lat: +x.lat})); cur = 0; showSugg(); say('');
+  } catch (e) { say('Address search is not answering right now. Try your town name instead.'); }
+}
+$('#mq').oninput = e => { hits = suggest(e.target.value); cur = -1; showSugg(); };
+$('#mq').onkeydown = e => {
+  if (e.key === 'ArrowDown') { cur = Math.min(cur + 1, hits.length - 1); showSugg(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { cur = Math.max(cur - 1, 0); showSugg(); e.preventDefault(); }
+  else if (e.key === 'Enter') { e.preventDefault(); const q = e.target.value.trim(); if (!q) return; if (hits.length && cur >= 0) choose(hits[cur]); else if (/\d/.test(q) || !hits.length) addressSearch(q); else choose(hits[0]); }
+  else if (e.key === 'Escape') { hits = []; showSugg(); }
+};
+$('#msugg').onmousedown = e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); choose(hits[+li.dataset.i]); } };
+$('#mq').onblur = () => setTimeout(() => { hits = []; showSugg(); }, 150);
+$('#mloc').onclick = () => {
+  if (!navigator.geolocation) return say('This browser cannot share its location.');
+  say('Finding you…');
+  navigator.geolocation.getCurrentPosition(p => goTo(p.coords.longitude, p.coords.latitude, 'Your location'),
+    e => say(e.code === 1 ? 'Location permission was turned off. Type your town instead.' : 'Could not get your location. Type your town instead.'), {timeout: 10000, maximumAge: 300000});
+};
 
 function detail(z) {
   const r = data.zones[z.id][day];
   if (!r) return '<p>No forecast for this day yet.</p>';
   const top = Math.max(r.hi, z.t50, 1);
   const mem = r.members.map(m => `<span>${esc(m.m)}</span><i class="${m.m.startsWith('National') ? 'nws' : ''}" style="width:${Math.max(2, m.snow / top * 100)}%"></i><em>${m.snow}"</em>`).join('');
-  return `<div class="nums">
+  const t = townSel && z.towns.split(', ').includes(townSel) ? townSel : null, sv = t ? servedBy(t) : [];
+  return `${t && sv.length ? `<p class="here"><b>${esc(t)}</b> is served by ${join(sv.map(d => d.name))}.</p>` : ''}<div class="nums">
     <div><b>${r.pc}%</b><span>chance of a closing</span></div>
     <div><b>${r.pd}%</b><span>chance of a delayed opening instead</span></div>
     <div><b>${r.snow}"</b><span>snow overnight (forecasts range ${r.lo}" to ${r.hi}")</span></div>
@@ -385,14 +519,12 @@ function render() {
 
 function firstSchoolDay() { const k = data.days.findIndex(d => !d.off); return k < 0 ? 0 : k; }
 function use(d) { data = d; day = firstSchoolDay(); render(); }
-function pick(z) { open = open === z ? null : z; drawList(); drawMap(); }
+function pick(z) { open = open === z ? null : z; townSel = null; drawList(); drawMap(); }
 
 $('#legend').innerHTML = COL.map((c, v) => `<span style="${chip(v)}">${v}</span>`).join('');
 $('#mClose').onclick = () => { mode = 'i'; render(); };
 $('#mDelay').onclick = () => { mode = 'd'; render(); };
 $('#days').onclick = e => { const b = e.target.closest('button'); if (b) { day = +b.dataset.k; render(); } };
-$('#map').onclick = e => { const g = e.target.closest('.pin'); if (g) { pick(g.dataset.z); document.querySelector(`.zbtn[data-z="${g.dataset.z}"]`)?.scrollIntoView({block: 'nearest'}); } };
-$('#map').onkeydown = e => { const g = e.target.closest('.pin'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(g.dataset.z); } };
 $('#list').onclick = e => {
   const s = e.target.closest('[data-star]');
   if (s) { mine = mine === s.dataset.star ? null : s.dataset.star; try { mine ? localStorage.setItem('njsci-mine', mine) : localStorage.removeItem('njsci-mine'); } catch (x) {} drawList(); drawMine(); return; }
@@ -403,12 +535,13 @@ $('#sampleBtn').onclick = () => use(sample);
 $('#backBtn').onclick = () => use(live);
 
 const load = f => fetch(f, {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
-Promise.all([load('zones.json'), load('geo.json'), load('data.json')]).then(([c, g, d]) => {
-  cfg = c; geo = g; live = d;
+Promise.all([load('zones.json'), load('map.json'), load('data.json')]).then(([c, g, d]) => {
+  cfg = c; shapes = g; live = d;
   const want = decodeURIComponent(location.hash.slice(1));   // shared links: index.html#bur-mtholly
   if (cfg.zones.some(z => z.id === want)) open = want;
   use(live);
   if (open) setTimeout(() => document.querySelector(`.zbtn[data-z="${open}"]`)?.scrollIntoView({block: 'start'}), 0);
+  if (window.maplibregl) initMap(); else $('#map').innerHTML = '<p class="nomap">The map could not load. Every area is in the list, and the search above still works.</p>';
   load('sample.json').then(s => { sample = s; render(); }).catch(() => {});
   Promise.all([load('districts.json'), load('status.json').catch(() => null)]).then(([ds, st]) => { districts = ds; status = st; render(); }).catch(() => {});
 }).catch(() => { $('#headline').textContent = 'The forecast could not be loaded'; $('#list').innerHTML = '<p class="err">Try again in a minute. If it keeps happening, the data files are missing.</p>'; });
