@@ -199,3 +199,65 @@ nav .xshare:hover{background:rgba(255,255,255,.24)}
     if (f) { e.preventDefault(); openFeedback(f.dataset.feedback || KINDS[0]); }
   });
 })();
+
+// ---------- staying fresh ----------
+// A Home Screen app can sit open in the background for days, and GitHub Pages lets browsers keep the
+// page for 10 minutes. So: pull down to refresh (Home Screen app only; browsers have their own), and
+// when the page comes back after a minute away, fetch new numbers, or reload if the site itself changed.
+(() => {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const fresh = () => { const u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u); };   // new URL = no cached copy
+  if (new URLSearchParams(location.search).has('r')) { const u = new URL(location.href); u.searchParams.delete('r'); history.replaceState(history.state, '', u); }
+  // the page changed if any of its scripts (or its own styles) are no longer in the live copy
+  const parts = () => [...document.querySelectorAll('script')].map(s => s.getAttribute('src') || s.textContent)
+    .concat(document.querySelector('head > style')?.textContent || '').filter(p => p.trim());
+  const changed = async () => {
+    try { const r = await fetch(location.pathname, {cache: 'no-store'}); if (!r.ok) return false; const t = await r.text(); return parts().some(p => !t.includes(p)); }
+    catch (e) { return false; }
+  };
+  const mayReload = () => {   // never more than once in 10 minutes on its own, so a slow CDN can't cause a loop
+    try { const last = +sessionStorage.getItem('njsci-fresh') || 0; if (Date.now() - last < 600000) return false; sessionStorage.setItem('njsci-fresh', Date.now()); } catch (e) {}
+    return true;
+  };
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (!hiddenAt || Date.now() - hiddenAt < 60000) return;
+    hiddenAt = 0;
+    if (standalone && !document.querySelector('dialog[open]') && await changed() && mayReload()) return fresh();
+    if (window.njsciRefresh) window.njsciRefresh();
+  });
+  if (standalone) addEventListener('load', () => changed().then(c => { if (c && mayReload()) fresh(); }));
+
+  if (!standalone || !('ontouchstart' in window)) return;
+  document.head.insertAdjacentHTML('beforeend', `<style>
+html{overscroll-behavior-y:none}
+.xptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 6px);z-index:60;width:42px;height:42px;margin-left:-21px;border-radius:50%;background:var(--bg);color:var(--ink);
+  box-shadow:0 4px 16px #0006;display:grid;place-items:center;pointer-events:none;opacity:0;transform:translateY(-70px)}
+.xptr.ready{color:#0f4c8a;background:#ffd43b}.xptr.go svg{animation:xspin .8s linear infinite}
+@keyframes xspin{to{transform:rotate(360deg)}}
+</style>`);
+  const el = document.createElement('div');
+  el.className = 'xptr'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>';
+  document.body.append(el);
+  const PULL = 70;
+  const show = p => { el.style.opacity = Math.min(1, p / 40); el.style.transform = `translateY(${p - 60}px)`; el.querySelector('svg').style.transform = `rotate(${p * 3}deg)`; el.classList.toggle('ready', p >= PULL); };
+  let y0 = null, pull = 0;
+  addEventListener('touchstart', e => {
+    pull = 0;
+    y0 = scrollY <= 0 && e.touches.length === 1 && !e.target.closest('dialog, .maplibregl-map, .sugg, .xtoast') ? e.touches[0].clientY : null;
+  }, {passive: true});
+  addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    if (scrollY > 0 || e.touches.length > 1) { y0 = null; show(0); return; }
+    pull = Math.max(0, Math.min(120, (e.touches[0].clientY - y0) * .5));
+    show(pull);
+  }, {passive: true});
+  addEventListener('touchend', () => {
+    if (y0 === null) return;
+    y0 = null;
+    if (pull >= PULL) { el.style.transition = 'transform .15s'; show(PULL + 10); el.classList.add('go'); fresh(); }
+    else { el.style.transition = 'transform .2s, opacity .2s'; show(0); setTimeout(() => { el.style.transition = ''; }, 250); }
+  }, {passive: true});
+})();

@@ -607,9 +607,16 @@ Promise.all([load('zones.json'), load('map.json'), load('data.json')]).then(([c,
   load('sample.json').then(s => { sample = s; render(); }).catch(() => {});
   Promise.all([load('districts.json'), load('status.json').catch(() => null)]).then(([ds, st]) => { districts = ds; status = st; render(); }).catch(() => {});
 }).catch(() => { $('#headline').textContent = 'The forecast could not be loaded'; $('#list').innerHTML = '<p class="err">Try again in a minute. If it keeps happening, the data files are missing.</p>'; });
+// fresh numbers without a reload (extras.js calls this when the page comes back after a while away)
+window.njsciRefresh = () => Promise.all([load('data.json'), load('status.json').catch(() => status)]).then(([d, st]) => {
+  if (!data) return;
+  live = d; status = st;
+  if (!data.sample) { const was = data.days[day] && data.days[day].date; data = live; const k = data.days.findIndex(x => x.date === was); day = k >= 0 ? k : firstSchoolDay(); }
+  render();
+}).catch(() => {});
 }
 </script>
-<script src="extras.js?v=2026120502"></script>
+<script src="extras.js?v=2026120605"></script>
 <script src="alerts.js?v=2026120604"></script>
 </body>
 </html>
