@@ -2,6 +2,7 @@
 """NJ School Closing Index: builds the JSON the site reads.
 
   python3 build_index.py            -> data.json   (live forecast)
+  python3 build_index.py --if-due   -> same, but only if data.json is older than FRESH_MINUTES
   python3 build_index.py --sample   -> sample.json (made-up storm, same math)
   python3 build_index.py --geo      -> geo.json    (map shapes, only needed once)
 
@@ -44,10 +45,21 @@ CARRY_FROZEN = 0.5      # share of the day before's snow still counted if it sta
 CARRY_COLD = 0.25       # ... if it stays at or below 36°F
 FREEZE_CODES = {56, 57, 66, 67}
 
+# How long a forecast stays current (--if-due). The Mac's closings check pushes every
+# 30 minutes in a storm and each push starts a build; Open-Meteo's free service answers
+# "too many requests" if we ask that often, so rebuild about hourly only when snow or ice
+# is in sight, and every 3 hours when the week is quiet.
+FRESH_MINUTES = {"storm": 50, "quiet": 170}
+KEEP_HOURS = 6          # if Open-Meteo refuses, keep a forecast up to this old instead of failing
+
 
 def get(url, tries=3):
+    import time, urllib.error
     err = None
-    for _ in range(tries):
+    for k in range(tries):
+        if k:
+            # "too many requests": back off longer than for a network hiccup
+            time.sleep(30 * k if isinstance(err, urllib.error.HTTPError) and err.code == 429 else 3)
         try:
             req = urllib.request.Request(url, headers=UA)
             with urllib.request.urlopen(req, timeout=45) as r:
@@ -55,6 +67,15 @@ def get(url, tries=3):
         except Exception as e:  # network hiccup: try again
             err = e
     raise err
+
+
+def storm_in_sight(data):
+    """Any snow, ice or chance of a closing/delay anywhere in the week of this forecast."""
+    for row in data.get("zones", {}).values():
+        for r in row:
+            if r and (r["snow"] >= 0.1 or r["ice"] >= 0.01 or r.get("hi", 0) >= 0.5 or r["pc"] + r["pd"] >= 5):
+                return True
+    return False
 
 
 def prob(e, t):
@@ -387,7 +408,25 @@ def main():
         out["reports"] = made_up_reports(out)
         write("sample.json", out)
         return
-    members_by_zone = open_meteo(cfg["zones"])
+    try:
+        old = json.loads((HERE / "data.json").read_text())
+        age = now - dt.datetime.fromisoformat(old["generated"])
+    except (OSError, ValueError, KeyError):
+        old, age = None, None
+    if "--if-due" in sys.argv and old:
+        mode = "storm" if storm_in_sight(old) else "quiet"
+        if age < dt.timedelta(minutes=FRESH_MINUTES[mode]):
+            print(f"forecast is {int(age.total_seconds() // 60)} minutes old "
+                  f"({'snow or ice in sight' if mode == 'storm' else 'quiet week'}): not due yet")
+            return
+    try:
+        members_by_zone = open_meteo(cfg["zones"])
+    except Exception as e:
+        if old and age < dt.timedelta(hours=KEEP_HOURS):
+            # Open-Meteo busy or down: the site keeps showing the last forecast and its time
+            print(f"::warning::Open-Meteo unavailable ({e}); keeping the forecast from {old['run']}")
+            return
+        raise
     for z, members in zip(cfg["zones"], members_by_zone):
         try:
             members[NWS_LABEL] = nws(z)

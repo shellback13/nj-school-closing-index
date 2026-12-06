@@ -31,9 +31,18 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Scheduled runs and the home closings check rebuild the forecast only when it is due
+      # (about hourly with snow or ice in sight, every 3 hours in a quiet week); a code push
+      # or a manual run always rebuilds.
       - name: Build forecast
+        env:
+          MSG: ${{ github.event.head_commit.message }}
         run: |
-          python3 build_index.py
+          if [ "$GITHUB_EVENT_NAME" = schedule ] || [[ "$MSG" == "Closings check (home)"* ]]; then
+            python3 build_index.py --if-due
+          else
+            python3 build_index.py
+          fi
           python3 build_index.py --sample
 
       - name: Check district websites for closings

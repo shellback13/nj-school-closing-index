@@ -26,6 +26,7 @@ HERE = Path(__file__).resolve().parent
 TZ = ZoneInfo("America/New_York")
 UA = "Mozilla/5.0 (compatible; NJSchoolClosingIndex/1.0; +https://shellback13.github.io/nj-school-closing-index/)"
 DAYS_AHEAD = 3   # look for announcements for today and the next 3 days
+QUIET_MINUTES = 170   # --if-due: with nothing wintry in those days, check every 3 hours instead of every run
 KEEP_MINUTES = 90  # a site this run can't read keeps its last good result this long
 
 KINDS = [  # the one written first in a sentence wins
@@ -163,6 +164,16 @@ def load_wintry():
     return lambda z, d: idx.get((z, d.isoformat()), False)
 
 
+def wintry_soon(now, wintry):
+    """Is any area wintry today or in the next DAYS_AHEAD days? (Only then can a closing be reported.)"""
+    try:
+        zones = json.loads((HERE / "data.json").read_text())["zones"]
+    except (OSError, ValueError, KeyError):
+        return True
+    days = [now.date() + dt.timedelta(days=k) for k in range(DAYS_AHEAD + 1)]
+    return any(wintry(z, d) for z in zones for d in days)
+
+
 def check(district, now, wintry):
     w = lambda d: any(wintry(z, d) for z in district.get("zones", [district["zone"]]))
     try:
@@ -186,6 +197,15 @@ def main():
         return
     districts = [d for d in json.loads((HERE / "districts.json").read_text()) if d.get("url") and d.get("auto", True)]
     reports, failed, wintry = {}, [], load_wintry()
+    if "--if-due" in sys.argv and not wintry_soon(now, wintry):
+        try:
+            last = dt.datetime.fromisoformat(json.loads((HERE / "status.json").read_text())["checked"])
+        except (OSError, ValueError, KeyError):
+            last = None
+        if last and now - last < dt.timedelta(minutes=QUIET_MINUTES):
+            print(f"nothing wintry in the next {DAYS_AHEAD} days and the last check was "
+                  f"{int((now - last).total_seconds() // 60)} minutes ago: not due yet")
+            return
     # Some sites refuse GitHub's servers but answer the home Mac (mac_check.sh).
     # Both write status.json; a site one of them can't read keeps the other's
     # recent result instead of showing as unreadable.

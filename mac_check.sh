@@ -19,7 +19,8 @@ cd "$RUNNER_DIR"
 git fetch --quiet origin main
 git reset --quiet --hard origin/main
 
-python3 check_closings.py
+# --if-due: every run (30 min) when snow or ice is near, every 3 hours in a quiet week
+python3 check_closings.py --if-due
 
 git add status.json
 if git diff --cached --quiet; then
