@@ -26,7 +26,13 @@ HERE = Path(__file__).resolve().parent
 TZ = ZoneInfo("America/New_York")
 UA = "Mozilla/5.0 (compatible; NJSchoolClosingIndex/1.0; +https://shellback13.github.io/nj-school-closing-index/)"
 DAYS_AHEAD = 3   # look for announcements for today and the next 3 days
-QUIET_MINUTES = 170   # --if-due: with nothing wintry in those days, check every 3 hours instead of every run
+# How often to read the sites, by how close the snow or ice is. Districts decide the evening
+# before or that morning, so:
+#   wintry today or tomorrow       -> every run (the Mac runs every 30 minutes)
+#   wintry only 2 to 3 days out    -> every 3 hours (--if-due; big storms get announced early)
+#   nothing wintry in those days   -> not at all; status.json says "idle" and the page explains
+NEAR_DAYS = 1
+SOON_MINUTES = 170
 KEEP_MINUTES = 90  # a site this run can't read keeps its last good result this long
 
 KINDS = [  # the one written first in a sentence wins
@@ -164,13 +170,13 @@ def load_wintry():
     return lambda z, d: idx.get((z, d.isoformat()), False)
 
 
-def wintry_soon(now, wintry):
-    """Is any area wintry today or in the next DAYS_AHEAD days? (Only then can a closing be reported.)"""
+def wintry_within(now, wintry, first, last):
+    """Is any area wintry from `first` to `last` days from today? (No forecast: assume yes.)"""
     try:
         zones = json.loads((HERE / "data.json").read_text())["zones"]
     except (OSError, ValueError, KeyError):
         return True
-    days = [now.date() + dt.timedelta(days=k) for k in range(DAYS_AHEAD + 1)]
+    days = [now.date() + dt.timedelta(days=k) for k in range(first, last + 1)]
     return any(wintry(z, d) for z in zones for d in days)
 
 
@@ -197,22 +203,28 @@ def main():
         return
     districts = [d for d in json.loads((HERE / "districts.json").read_text()) if d.get("url") and d.get("auto", True)]
     reports, failed, wintry = {}, [], load_wintry()
-    if "--if-due" in sys.argv and not wintry_soon(now, wintry):
-        try:
-            last = dt.datetime.fromisoformat(json.loads((HERE / "status.json").read_text())["checked"])
-        except (OSError, ValueError, KeyError):
-            last = None
-        if last and now - last < dt.timedelta(minutes=QUIET_MINUTES):
-            print(f"nothing wintry in the next {DAYS_AHEAD} days and the last check was "
-                  f"{int((now - last).total_seconds() // 60)} minutes ago: not due yet")
-            return
-    # Some sites refuse GitHub's servers but answer the home Mac (mac_check.sh).
-    # Both write status.json; a site one of them can't read keeps the other's
-    # recent result instead of showing as unreadable.
     try:
         prev = json.loads((HERE / "status.json").read_text())
     except (OSError, ValueError):
         prev = {}
+    n_sites = len(districts)
+    near = wintry_within(now, wintry, 0, NEAR_DAYS)
+    idle = not near and not wintry_within(now, wintry, NEAR_DAYS + 1, DAYS_AHEAD)
+    if idle:
+        print(f"no snow or ice in the next {DAYS_AHEAD} days: not reading district sites")
+        districts = []          # still write status.json below (idle, plus any manual reports)
+    elif not near and "--if-due" in sys.argv and not prev.get("idle"):
+        try:
+            age = now - dt.datetime.fromisoformat(prev["checked"])
+        except (KeyError, ValueError, TypeError):
+            age = None
+        if age is not None and age < dt.timedelta(minutes=SOON_MINUTES):
+            print(f"snow or ice only 2 to {DAYS_AHEAD} days out and the last check was "
+                  f"{int(age.total_seconds() // 60)} minutes ago: not due yet")
+            return
+    # Some sites refuse GitHub's servers but answer the home Mac (mac_check.sh).
+    # Both write status.json; a site one of them can't read keeps the other's
+    # recent result instead of showing as unreadable.
     prev_seen, last_seen = prev.get("seen", {}), {}
     stamp = now.strftime("%Y-%m-%dT%H:%M")
     with concurrent.futures.ThreadPoolExecutor(16) as pool:
@@ -247,12 +259,16 @@ def main():
             reports[r["date"]].append({"id": r["id"], "type": r["type"], "text": r.get("note", ""), "url": r.get("url", ""), "auto": False})
     keep = {(now.date() + dt.timedelta(days=k)).isoformat() for k in range(DAYS_AHEAD + 1)}
     reports = {k: v for k, v in reports.items() if k in keep and v}
+    if idle and prev.get("idle") and prev.get("reports", {}) == reports:
+        return              # still idle: leave status.json alone so nothing is pushed
     out = {
         "checked": now.strftime("%Y-%m-%dT%H:%M"),
         "checked_label": now.strftime("%a ") + now.strftime("%-I:%M %p"),
-        "sites": len(districts), "read": len(districts) - len(failed),
+        "sites": n_sites, "read": len(districts) - len(failed),
         "failed": failed, "reports": reports, "seen": last_seen,
     }
+    if idle:
+        out["idle"] = True
     (HERE / "status.json").write_text(json.dumps(out, separators=(",", ":")))
     kept = sum(1 for v in last_seen.values() if v != stamp)
     print(f"read {out['read']} of {out['sites']} sites ({kept} from an earlier check); reports: " +

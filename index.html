@@ -315,7 +315,7 @@ function districtList(z) {
   const failed = new Set(data.sample || !status ? [] : status.failed.map(f => f.id));
   const rows = ds.map(x => {
     const r = rm[x.id];
-    const tag = r ? `<span class="k ${r.type}">${KIND[r.type][0]}</span>` : x.auto === false ? '<span class="k none">Not checked automatically</span>' : !x.url ? '<span class="k none">No website on file</span>' : failed.has(x.id) ? '<span class="k none">Site not readable</span>' : status || data.sample ? '<span class="k none">Nothing posted</span>' : '';
+    const tag = r ? `<span class="k ${r.type}">${KIND[r.type][0]}</span>` : x.auto === false ? '<span class="k none">Not checked automatically</span>' : !x.url ? '<span class="k none">No website on file</span>' : failed.has(x.id) ? '<span class="k none">Site not readable</span>' : (status && !status.idle) || data.sample ? '<span class="k none">Nothing posted</span>' : '';
     const from = x.towns.some(t => here.has(t)) ? '' : (x.also_from || []).filter(t => here.has(t));
     const note = from ? `<small>takes students from ${esc(join(from))}</small>` : x.towns.length > 1 ? `<small>${esc(join(x.towns))}</small>` : '';
     return `<li><span>${x.url ? `<a href="${esc(x.url)}">${esc(x.name)}</a>` : esc(x.name)}${note}</span>${tag}</li>`;
@@ -328,8 +328,10 @@ function drawReports() {
   const cn = f => cfg.counties[f];
   list.sort((a, b) => cn(a.x.county).localeCompare(cn(b.x.county)) || ORDER.indexOf(a.r.type) - ORDER.indexOf(b.r.type) || a.x.name.localeCompare(b.x.name));
   $('#repTitle').textContent = `Reported closings and delays, ${d.label}`;
-  $('#repLede').textContent = data.sample ? 'Sample reports, made up like the storm.' : status
-    ? `Checked ${status.read} of ${status.sites} district websites at ${status.checked_label} ET. Checked every 30 minutes when snow or ice is near, every 3 hours otherwise. Automatic reports can be wrong or late, so always confirm with your district.`
+  $('#repLede').textContent = data.sample ? 'Sample reports, made up like the storm.' : status && status.idle
+    ? `No snow or ice is expected in the next 3 days, so district websites are not being checked right now (since ${status.checked_label} ET). Checking starts on its own when that changes: every 30 minutes when snow or ice is due today or tomorrow.`
+    : status
+    ? `Checked ${status.read} of ${status.sites} district websites at ${status.checked_label} ET. Checked every 30 minutes when snow or ice is due today or tomorrow, every 3 hours when it is 2 to 3 days out. Automatic reports can be wrong or late, so always confirm with your district.`
     : 'District websites have not been checked yet.';
   const groups = Object.keys(cfg.counties).map(f => [f, list.filter(e => e.x.county === f)]).filter(g => g[1].length);
   const row = ({r, x}) => `<li><span class="k ${r.type}">${KIND[r.type][0]}</span><b>${x.url || r.url ? `<a href="${esc(r.url || x.url)}">${esc(x.name)}</a>` : esc(x.name)}</b><small>${esc(zone(x.zone).name)}${r.auto ? '' : ', entered by hand'}</small>${r.text ? `<q>${esc(r.text)}</q>` : ''}</li>`;

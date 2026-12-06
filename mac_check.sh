@@ -19,7 +19,8 @@ cd "$RUNNER_DIR"
 git fetch --quiet origin main
 git reset --quiet --hard origin/main
 
-# --if-due: every run (30 min) when snow or ice is near, every 3 hours in a quiet week
+# Every run (30 min) when snow or ice is due today or tomorrow, every 3 hours when 2-3 days out,
+# not at all otherwise (check_closings.py decides; it writes nothing new while idle).
 python3 check_closings.py --if-due
 
 git add status.json
