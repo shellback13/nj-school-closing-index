@@ -7,6 +7,9 @@ const ALERTS = {
 };
 
 (() => {
+  // Opening the site counts as having seen the alerts: clear the red number on the Home Screen icon.
+  const seen = () => { if (document.visibilityState === 'visible' && navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); };
+  seen(); document.addEventListener('visibilitychange', seen);
   if (!ALERTS.API || !document.getElementById('map')) return;
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));

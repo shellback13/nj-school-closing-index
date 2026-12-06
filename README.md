@@ -20,7 +20,7 @@ Burlington, Camden, Ocean and Atlantic counties.
 | `alerts.js` | The Alerts button and sign-up box (notifications on this device, or email). `API` and `VAPID` at the top; empty = hidden |
 | `alerts.py` | Decides what's new and sends the alerts (run by the workflow); remembers what went out in `history/alerts.json` (no personal data) |
 | `notify/` | The Cloudflare Worker that keeps the sign-ups (D1 database, never in this repo) |
-| `sw.js`, `manifest.webmanifest`, `icons/` | What lets the page show notifications and be added to a phone's Home Screen |
+| `sw.js`, `manifest.webmanifest`, `icons/` | What lets the page show notifications (and the red number on the Home Screen icon) and be added to a phone's Home Screen. Icons are drawn by `make_icons.py` |
 
 ## Run
 
