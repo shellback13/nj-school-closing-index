@@ -62,6 +62,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffb000;outline-offset:2p
 .mine .big{flex:none;width:64px;height:64px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:34px}
 .mine p{margin:0}
 .mine .t{font-weight:800;font-size:19px;line-height:1.2}
+.mine.many{display:block;padding:12px 14px}
+.mine .mhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.mlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.mlist button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 10px;cursor:pointer}
+.mlist button:hover{border-color:#5b9fd8}
+.mlist .big{width:42px;height:42px;font-size:22px;border-radius:10px}
+.mlist b{display:block;font-size:15.5px;line-height:1.25}.mlist small{display:block;color:var(--soft);font-size:13px}
+.mine .mfoot{font-size:13px;color:var(--soft);margin-top:8px}
 .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
 .mapbox{position:sticky;top:16px}
 .mapwrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);height:clamp(420px,64vh,640px);background:var(--land)}
@@ -250,9 +258,9 @@ const WORD = ['Open as normal','Open as normal','Small chance','Small chance','S
 const ink = v => v >= 9 ? '#fff' : v === 0 ? 'var(--ink)' : '#0f1d2b';
 const chip = v => `background:${COL[v]};color:${ink(v)}`;
 const STAR = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="currentColor"/></svg>';
-let cfg, shapes, live, sample, data, mode = 'i', day = 0, open = null, mine = null, status = null, districts = [];
+let cfg, shapes, live, sample, data, mode = 'i', day = 0, open = null, status = null, districts = [];
 let M = null, numMarkers = [], townSel = null, pinMarker = null, hoverZ = null;   // the street map
-window.NJSCI = () => ({cfg, data, day, area: open || mine, val});   // read by extras.js (share, feedback)
+window.NJSCI = () => ({cfg, data, day, area: open || (favs[0] || {}).zone || null, val, favs: favs.map(f => ({...f}))});   // read by extras.js and alerts.js
 const KIND = {closed: ['Closed', 'C', '#dc3a30', '#fff'], virtual: ['Virtual day', 'V', '#82bae5', '#0f1d2b'], delayed: ['Delayed opening', 'D', '#ffd43b', '#1b1400'], early: ['Early dismissal', 'E', '#ff8f3a', '#1b1400']};
 const ORDER = ['closed', 'virtual', 'delayed', 'early'];
 const SAY = {closed: n => `${n} closed`, virtual: n => `${n} virtual`, delayed: n => `${n} delayed`, early: n => `${n} early dismissal${n > 1 ? 's' : ''}`};
@@ -262,12 +270,31 @@ const inZone = (x, z) => (x.zones || [x.zone]).includes(z);
 const zoneReports = (z, k) => reportsFor(k).filter(r => inZone(dist(r.id), z));
 const summary = list => { const c = {}; list.forEach(r => c[r.type] = (c[r.type] || 0) + 1); return ORDER.filter(t => c[t]).map(t => SAY[t](c[t])).join(', '); };
 const topKind = list => ORDER.find(t => list.some(r => r.type === t));
-let mineTown = null;
-try { mine = localStorage.getItem('njsci-mine'); mineTown = localStorage.getItem('njsci-mine-town'); } catch (e) {}
-function setMine(z, town) {   // the star in the list and the button under a search both land here
-  mine = z; mineTown = z ? town || null : null;
-  try { z ? localStorage.setItem('njsci-mine', z) : localStorage.removeItem('njsci-mine'); mineTown ? localStorage.setItem('njsci-mine-town', mineTown) : localStorage.removeItem('njsci-mine-town'); } catch (x) {}
+// "Your areas": the starred areas, [{zone, town}] (town optional), kept in this browser only
+let favs = [];
+try {
+  favs = JSON.parse(localStorage.getItem('njsci-favs') || 'null') || [];
+  const old = localStorage.getItem('njsci-mine');            // before 2026-12-06 there was one area
+  if (!favs.length && old) favs = [{zone: old, town: localStorage.getItem('njsci-mine-town') || null}];
+} catch (e) {}
+const isFav = (z, town) => favs.some(f => f.zone === z && (town === undefined || (f.town || null) === (town || null)));
+function saveFavs() {
+  try { localStorage.setItem('njsci-favs', JSON.stringify(favs)); localStorage.removeItem('njsci-mine'); localStorage.removeItem('njsci-mine-town'); } catch (x) {}
   drawList(); drawMine();
+}
+function addFav(z, town) {   // the star in the list and the button under a search both land here
+  town = town || null;
+  if (isFav(z, town)) return;
+  if (town) favs = favs.filter(f => !(f.zone === z && !f.town));   // a town is more exact than "any town" in its area
+  else if (isFav(z)) return;
+  favs.push({zone: z, town});
+  saveFavs();
+  document.dispatchEvent(new CustomEvent('njsci:fav', {detail: {zone: z, town, added: true}}));   // alerts.js offers alerts for it
+}
+function dropFav(z, town) {   // town undefined = every entry in that area
+  favs = favs.filter(f => !(f.zone === z && (town === undefined || (f.town || null) === (town || null))));
+  saveFavs();
+  document.dispatchEvent(new CustomEvent('njsci:fav', {detail: {zone: z, town: town ?? null, added: false}}));
 }
 
 const dateOf = d => { const [y, m, dd] = d.date.split('-').map(Number); return new Date(y, m - 1, dd); };
@@ -392,12 +419,12 @@ const say = t => { $('#mmsg').hidden = !t; $('#mmsg').textContent = t || ''; };
 let lastFound = null;
 function found(text, z, town) {   // a search landed on an area: say where, and offer to keep it
   lastFound = {text, z, town};
-  const name = zone(z).name, here = town ? `${esc(town)} is in <b>${esc(name)}</b>.` : `Area: <b>${esc(name)}</b>.`, isMine = mine === z && (mineTown || null) === (town || null);
+  const name = zone(z).name, here = town ? `${esc(town)} is in <b>${esc(name)}</b>.` : `Area: <b>${esc(name)}</b>.`, isMine = isFav(z, town || null);
   $('#mmsg').hidden = false;
-  $('#mmsg').innerHTML = `${text ? esc(text) + '<br>' : ''}${here}` + (isMine ? '<button type="button" class="mk" disabled>★ Saved as your area</button>'
-    : `<button type="button" class="mk" id="mkMine">★ Make this my area</button>`);
+  $('#mmsg').innerHTML = `${text ? esc(text) + '<br>' : ''}${here}` + (isMine ? '<button type="button" class="mk" disabled>★ In your areas</button>'
+    : `<button type="button" class="mk" id="mkMine">★ Add to my areas</button>`);
 }
-$('#mmsg').onclick = e => { if (e.target.closest('#mkMine') && lastFound) { setMine(lastFound.z, lastFound.town); found(lastFound.text, lastFound.z, lastFound.town); $('#mine').scrollIntoView({block: 'nearest', behavior: 'smooth'}); } };
+$('#mmsg').onclick = e => { if (e.target.closest('#mkMine') && lastFound) { addFav(lastFound.z, lastFound.town); found(lastFound.text, lastFound.z, lastFound.town); $('#mine').scrollIntoView({block: 'nearest', behavior: 'smooth'}); } };
 function suggest(q) {
   q = q.trim().toLowerCase(); if (q.length < 2 || !shapes) return [];
   const out = shapes.towns.features.filter(f => f.properties.label.toLowerCase().includes(q)).map(f => ({kind: 'town', label: f.properties.label, sub: `${countyName('34' + f.properties.COUNTYFP)} County · ${zone(f.properties.zone).name}`, f}))
@@ -506,19 +533,28 @@ function drawList() {
       return `<div class="zrow"><div class="zline">
         <button type="button" class="zbtn" data-z="${z.id}" aria-expanded="${isOpen}"><span class="badge" style="${chip(v)}">${v}</span>
         <span class="zt"><b>${esc(z.name)}</b><small>${esc(z.towns)}</small>${zoneReports(z.id, day).length ? `<span class="rep">${summary(zoneReports(z.id, day))} reported</span>` : ''}</span><span class="zw">${WORD[v]}</span></button>
-        <button type="button" class="star" data-star="${z.id}" aria-pressed="${mine === z.id}" aria-label="Make ${esc(z.name)} my area">${STAR}</button></div>
+        <button type="button" class="star" data-star="${z.id}" aria-pressed="${isFav(z.id)}" aria-label="${isFav(z.id) ? 'Remove' : 'Add'} ${esc(z.name)} ${isFav(z.id) ? 'from' : 'to'} my areas">${STAR}</button></div>
         ${isOpen ? `<div class="zdet">${detail(z)}</div>` : ''}</div>`;
     }).join('')).join('');
 }
 
 function drawMine() {
-  const z = mine && zone(mine);
-  if (!z) { $('#mine').innerHTML = ''; return; }
-  const v = val(z.id, day) ?? 0, d = data.days[day];
-  const what = mode === 'i' ? 'closing' : 'delayed opening';
-  const t = mineTown && z.towns.split(', ').includes(mineTown) ? mineTown : null;
-  $('#mine').innerHTML = `<div class="mine"><span class="big" style="${chip(v)}">${v}</span><div><p class="t">Your area: ${t ? `${esc(t)} <span style="font-weight:600;color:var(--soft)">(${esc(z.name)})</span>` : esc(z.name)}</p>
-    <p>${esc(d.label)}: ${d.off ? esc(d.why) + ', no school' : v <= 1 ? 'schools should be open as normal' : `${WORD[v].toLowerCase()} of a ${what}`}. Change it with the star in the list or the search on the map.</p></div></div>`;
+  const list = favs.filter(f => zone(f.zone));
+  if (!list.length) { $('#mine').innerHTML = ''; return; }
+  const d = data.days[day], what = mode === 'i' ? 'closing' : 'delayed opening';
+  const town = f => f.town && zone(f.zone).towns.split(', ').includes(f.town) ? f.town : null;
+  const says = v => d.off ? esc(d.why) + ', no school' : v <= 1 ? 'schools should be open as normal' : `${WORD[v].toLowerCase()} of a ${what}`;
+  const name = f => town(f) ? `${esc(town(f))} <span style="font-weight:600;color:var(--soft)">(${esc(zone(f.zone).name)})</span>` : esc(zone(f.zone).name);
+  if (list.length === 1) {
+    const f = list[0], v = val(f.zone, day) ?? 0;
+    $('#mine').innerHTML = `<div class="mine"><span class="big" style="${chip(v)}">${v}</span><div><p class="t">Your area: ${name(f)}</p>
+      <p>${esc(d.label)}: ${says(v)}. Add more with the star in the list or the search on the map.</p></div><span class="xslot"></span></div>`;
+    return;
+  }
+  $('#mine').innerHTML = `<div class="mine many"><div class="mhead"><p class="t">Your areas <span style="font-weight:600;color:var(--soft)">&nbsp;·&nbsp;${esc(d.label)}</span></p><span class="xslot"></span></div>
+    <ul class="mlist">${list.map(f => { const v = val(f.zone, day) ?? 0; return `<li><button type="button" data-open="${f.zone}" data-town="${esc(town(f) || '')}"><span class="big" style="${chip(v)}">${v}</span>
+      <span><b>${name(f)}</b><small>${says(v)}</small></span></button></li>`; }).join('')}</ul>
+    <p class="mfoot">Tap one to see it on the map. Add or remove with the star in the list or the search on the map.</p></div>`;
 }
 
 function drawWeek() {
@@ -552,9 +588,10 @@ $('#mDelay').onclick = () => { mode = 'd'; render(); };
 $('#days').onclick = e => { const b = e.target.closest('button'); if (b) { day = +b.dataset.k; render(); } };
 $('#list').onclick = e => {
   const s = e.target.closest('[data-star]');
-  if (s) { setMine(mine === s.dataset.star ? null : s.dataset.star, null); if (lastFound) found(lastFound.text, lastFound.z, lastFound.town); return; }
+  if (s) { const z = s.dataset.star; isFav(z) ? dropFav(z) : addFav(z, null); if (lastFound) found(lastFound.text, lastFound.z, lastFound.town); return; }
   const b = e.target.closest('.zbtn'); if (b) pick(b.dataset.z);
 };
+$('#mine').onclick = e => { const b = e.target.closest('[data-open]'); if (b) { openArea(b.dataset.open, b.dataset.town || null, {scroll: false}); $('#map').scrollIntoView({block: 'nearest', behavior: 'smooth'}); } };
 $('#week').onclick = e => { const b = e.target.closest('button'); if (b) { day = +b.dataset.k; open = b.dataset.z; render(); $('#map').scrollIntoView({block: 'nearest', behavior: 'smooth'}); } };
 $('#sampleBtn').onclick = () => use(sample);
 $('#backBtn').onclick = () => use(live);
@@ -573,6 +610,6 @@ Promise.all([load('zones.json'), load('map.json'), load('data.json')]).then(([c,
 }
 </script>
 <script src="extras.js?v=2026120502"></script>
-<script src="alerts.js?v=2026120603"></script>
+<script src="alerts.js?v=2026120604"></script>
 </body>
 </html>

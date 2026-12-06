@@ -50,6 +50,12 @@ const ALERTS = {
 #mine .mine>div{flex:1 1 220px;min-width:0}
 @media(max-width:600px){#mine .mine{flex-wrap:wrap}#mine .xalb{margin-left:80px}}
 nav .xshare.on{box-shadow:inset 0 0 0 2px #ffd43b}
+#mine .many .xalb{margin-left:auto}
+.xtoast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;
+  background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 14px;box-shadow:0 10px 30px #0006;font-size:15px}
+.xtoast span{flex:1 1 180px}
+.xtoast .xbtn{background:#ffd43b;color:#1b1400;border:0;min-height:38px;padding:7px 12px}
+.xtoast .xx{background:none;color:inherit;border:0;width:36px;height:36px;font-size:18px;cursor:pointer;opacity:.7}
 </style>`);
 
   // ---------- urlsafe base64 -> bytes (for the push key) ----------
@@ -79,14 +85,14 @@ nav .xshare.on{box-shadow:inset 0 0 0 2px #ffd43b}
     d.showModal(); return d;
   }
 
-  function openAlerts() {
+  function openAlerts(opts = {}) {
     const S = window.NJSCI && window.NJSCI(); if (!S || !S.cfg) return;
     const zones = S.cfg.zones, counties = S.cfg.counties, zname = id => (zones.find(z => z.id === id) || {}).name || id;
     const townsOf = id => (zones.find(z => z.id === id) || {towns: ''}).towns.split(', ').filter(Boolean);
-    let mineTown = null; try { mineTown = localStorage.getItem('njsci-mine-town'); } catch (e) {}
-    const saved = pushState();
-    // the list being edited: this device's saved areas, else the area open now (with your saved town if it's in it)
-    let list = saved ? saved.map(a => ({...a})) : S.area ? [{zone: S.area, town: mineTown && townsOf(S.area).includes(mineTown) ? mineTown : null}] : [];
+    const saved = pushState(), favs = (S.favs || []).filter(f => zones.some(z => z.id === f.zone));
+    // the list being edited: this device's alert areas, else your starred areas, else the area open now
+    let list = saved ? saved.map(a => ({...a})) : favs.length ? favs.slice(0, ALERTS.MAX) : S.area ? [{zone: S.area, town: null}] : [];
+    if (opts.add && !list.some(a => a.zone === opts.add.zone && a.town === opts.add.town) && list.length < ALERTS.MAX) list.push({...opts.add});
     const d = dialog(`<div class="xin">
       <h2>Get alerts</h2>
       <p>We'll let you know when a storm could close or delay schools where you follow. Usually 2 or 3 alerts a storm, nothing in a quiet week.</p>
@@ -185,11 +191,45 @@ nav .xshare.on{box-shadow:inset 0 0 0 2px #ffd43b}
   if (links) links.insertAdjacentHTML('beforeend', `<button type="button" class="xbtn xshare" data-alerts>${bell}Alerts</button>`);
   function paint() {
     const n = $('nav [data-alerts]'); if (n) n.classList.toggle('on', !!pushState());
-    const m = $('#mine .mine');
+    const m = $('#mine .xslot') || $('#mine .mine');
     if (m && !m.querySelector('[data-alerts]')) m.insertAdjacentHTML('beforeend', `<button type="button" class="xbtn xalb" data-alerts>${bell}${pushState() ? 'Alerts on' : 'Get alerts'}</button>`);
   }
   new MutationObserver(paint).observe($('#mine'), {childList: true});
   paint();
   document.addEventListener('click', e => { if (e.target.closest('[data-alerts]')) { e.preventDefault(); openAlerts(); } });
+
+  // ---------- a star (or "Add to my areas") was tapped: offer alerts for that area too ----------
+  let toastTimer;
+  function toast(html, ms) {
+    document.querySelector('.xtoast')?.remove(); clearTimeout(toastTimer);
+    const t = document.createElement('div');
+    t.className = 'xtoast'; t.setAttribute('role', 'status'); t.innerHTML = html + '<button type="button" class="xx" aria-label="Close">✕</button>';
+    document.body.append(t);
+    t.querySelector('.xx').onclick = () => t.remove();
+    toastTimer = setTimeout(() => t.remove(), ms);
+    return t;
+  }
+  document.addEventListener('njsci:fav', e => {
+    const S = window.NJSCI && window.NJSCI(); if (!S || !S.cfg) return;
+    const a = {zone: e.detail.zone, town: e.detail.town || null}, saved = pushState() || [];
+    const zone = S.cfg.zones.find(z => z.id === a.zone); if (!zone) return;
+    const name = esc(a.town || zone.name), covered = saved.some(x => x.zone === a.zone && (!x.town || x.town === a.town || !a.town));
+    if (!e.detail.added) {
+      if (saved.some(x => x.zone === a.zone)) {
+        const t = toast(`<span>Removed from your areas. You still get alerts for it.</span><button type="button" class="xbtn">${bell}Change alerts</button>`, 9000);
+        t.querySelector('.xbtn').onclick = () => { t.remove(); openAlerts(); };
+      }
+      return;
+    }
+    if (covered) { toast(`<span>★ Added ${name} to your areas. You already get alerts for it.</span>`, 5000); return; }
+    const t = toast(`<span>★ Added ${name} to your areas.</span><button type="button" class="xbtn">${bell}Get alerts for it too</button>`, 12000);
+    t.querySelector('.xbtn').onclick = async () => {
+      const quick = saved.length && saved.length < ALERTS.MAX && canPush && Notification.permission === 'granted' && !(ios && !standalone);
+      if (!quick) { t.remove(); openAlerts({add: a}); return; }
+      t.querySelector('.xbtn').disabled = true;
+      try { await pushOn([...saved, a]); paint(); toast(`<span>${bell} Alerts are on for ${name} too.</span>`, 5000); }
+      catch (err) { t.remove(); openAlerts({add: a}); }
+    };
+  });
   if (location.hash === '#alerts') setTimeout(openAlerts, 800);
 })();

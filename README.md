@@ -7,7 +7,7 @@ Burlington, Camden, Ocean and Atlantic counties.
 
 | File | What it is |
 |---|---|
-| `index.html` | Forecast page: day picker, closing/delay switch, map, area list, 7-day table, "my area" star |
+| `index.html` | Forecast page: day picker, closing/delay switch, map, area list, 7-day table, "Your areas" (stars, any number, kept in the browser as `njsci-favs`; starring one offers alerts for it) |
 | `how-it-works.html` | Plain-language explainer with a live "make your own storm" calculator |
 | `zones.json` | The 27 school areas: every town in each, forecast point (average of its towns' Census centers), tipping point (`t50`), breaks. **Edit this to tune or expand.** |
 | `build_index.py` | Pulls the forecasts and writes `data.json` |
