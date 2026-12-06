@@ -17,6 +17,10 @@ Burlington, Camden, Ocean and Atlantic counties.
 | `data.json` | Live forecast the page reads |
 | `sample.json` | Made-up storm for the "Show a sample storm" button (`--sample`) |
 | `map.json` | Real town lines (U.S. Census), tagged with their area, merged into area and county outlines; built by `make_map.py` |
+| `alerts.js` | The Alerts button and sign-up box (notifications on this device, or email). `API` and `VAPID` at the top; empty = hidden |
+| `alerts.py` | Decides what's new and sends the alerts (run by the workflow); remembers what went out in `history/alerts.json` (no personal data) |
+| `notify/` | The Cloudflare Worker that keeps the sign-ups (D1 database, never in this repo) |
+| `sw.js`, `manifest.webmanifest`, `icons/` | What lets the page show notifications and be added to a phone's Home Screen |
 
 ## Run
 
@@ -35,6 +39,27 @@ Updates: `.github/workflows/update.yml` runs on a schedule and on every push (th
 `index.html` draws a street map with MapLibre GL (loaded from unpkg, pinned to 4.7.1 with an integrity hash) and OpenFreeMap's free "positron" tiles (no key, no account). Our colors sit under the map's road and town labels: each town in `map.json` is filled with its area's color; area outlines, county outlines, and a numbered badge per area go on top. Pointing at a town shows its name, area and chance; clicking opens that area in the list beside it.
 
 The search box finds towns and school districts as you type (from `map.json` and `districts.json`, no outside call). Anything else, such as a street address, goes to OpenStreetMap's Nominatim search when Enter is pressed (bounded to the four counties, one request per search). "Use my location" asks the browser; the spot is matched to a town in the page itself and never sent anywhere. The opened area then says which districts serve that town (its own district first, then where it sends students, from `also_from`). If the map library or tiles can't load, the list and the search still work.
+
+## Alerts
+
+People pick an area (and town, optional) under **Alerts**. Two ways to get them:
+
+- **Notifications** on a phone or computer (web push, free). On iPhone/iPad the site must be added to the Home Screen first (iOS 16.4+); the box explains how.
+- **Email**, with a confirmation link first. Sent through Brevo's free plan (300 a day; `alerts.py` stops at 280).
+
+What goes out, per area (`alerts.py`): the chance of a closing or delay reaching 5, 7 or 9 out of 10 for today (before 7 AM), tomorrow or the day after, between 6 AM and 10 PM; an evening outlook between 7 and 10 PM if tomorrow is 3 or more and hasn't been sent at those numbers; a "chances dropped" note when a day that was alerted falls to 2 or less; and posted closings, delays, virtual days and early dismissals from the districts that serve the town. Each thing goes out once. `python3 alerts.py --dry-run` prints what would go out now.
+
+Sign-ups live in the Cloudflare Worker `nj-closing-alerts` (`notify/`, D1 database `nj-closing-alerts`): `https://nj-closing-alerts.njsnowindex.workers.dev`. The workflow reads them with an admin token. A device that's gone (unsubscribed or uninstalled) is removed the next time an alert fails to reach it; unconfirmed emails are dropped after 7 days. Confirm and unsubscribe links open a page with a button (so mail scanners can't click them).
+
+Keys and secrets (none in this repo; copies on the Mac in `~/.config/nj-closings/`):
+
+| Name | Where |
+|---|---|
+| `NOTIFY_URL`, `NOTIFY_ADMIN_TOKEN`, `VAPID_PRIVATE_KEY` | GitHub secrets (Actions) |
+| `ADMIN_TOKEN` | Worker secret (same value as `NOTIFY_ADMIN_TOKEN`) |
+| `BREVO_KEY`, `FROM_EMAIL` | Both GitHub secrets and Worker secrets; email stays "coming soon" until they're set |
+
+Deploy the Worker: `cd notify && npx wrangler deploy`. Set a Worker secret: `npx wrangler secret put NAME`. To test a device: find its token in `/admin/list`, then `python3 alerts.py --test TOKEN` with the three env vars set.
 
 ## Reported closings
 

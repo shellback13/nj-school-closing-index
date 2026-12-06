@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NJ School Closing Index</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0f4c8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Snow Closings">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
@@ -511,7 +518,7 @@ function drawMine() {
   const what = mode === 'i' ? 'closing' : 'delayed opening';
   const t = mineTown && z.towns.split(', ').includes(mineTown) ? mineTown : null;
   $('#mine').innerHTML = `<div class="mine"><span class="big" style="${chip(v)}">${v}</span><div><p class="t">Your area: ${t ? `${esc(t)} <span style="font-weight:600;color:var(--soft)">(${esc(z.name)})</span>` : esc(z.name)}</p>
-    <p>${esc(d.label)}: ${d.off ? esc(d.why) + ', no school' : `${WORD[v].toLowerCase()} of a ${what}`}. Change it with the star in the list or the search on the map.</p></div></div>`;
+    <p>${esc(d.label)}: ${d.off ? esc(d.why) + ', no school' : v <= 1 ? 'schools should be open as normal' : `${WORD[v].toLowerCase()} of a ${what}`}. Change it with the star in the list or the search on the map.</p></div></div>`;
 }
 
 function drawWeek() {
@@ -566,5 +573,6 @@ Promise.all([load('zones.json'), load('map.json'), load('data.json')]).then(([c,
 }
 </script>
 <script src="extras.js?v=2026120502"></script>
+<script src="alerts.js?v=2026120601"></script>
 </body>
 </html>

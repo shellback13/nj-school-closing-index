@@ -55,6 +55,18 @@ jobs:
           python3 scorecard.py
           python3 tune.py
 
+      - name: Send alerts to people who signed up
+        continue-on-error: true
+        env:
+          NOTIFY_URL: ${{ secrets.NOTIFY_URL }}
+          NOTIFY_ADMIN_TOKEN: ${{ secrets.NOTIFY_ADMIN_TOKEN }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          BREVO_KEY: ${{ secrets.BREVO_KEY }}
+          FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
+        run: |
+          if [ -n "$NOTIFY_URL" ]; then pip install --quiet --disable-pip-version-check pywebpush; fi
+          python3 alerts.py
+
       - name: Save new data to the repo
         run: |
           git config user.name "forecast-bot"

@@ -2,3 +2,4 @@
 __pycache__/
 backtest/cache/
 map-ideas/
+notify/.wrangler/

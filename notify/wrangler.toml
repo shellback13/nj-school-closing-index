@@ -1,0 +1,17 @@
+# Cloudflare Worker for alert sign-ups. Deploy from this folder:
+#   npx wrangler deploy
+# Secrets (never in this file): npx wrangler secret put ADMIN_TOKEN | BREVO_KEY | FROM_EMAIL
+name = "nj-closing-alerts"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+SITE_URL = "https://shellback13.github.io/nj-school-closing-index/"
+ORIGINS = "https://shellback13.github.io,http://localhost:8795"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nj-closing-alerts"
+database_id = "2cd0be04-ea7b-4de4-b80c-c0b49ea1bec8"
