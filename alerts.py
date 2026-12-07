@@ -189,6 +189,13 @@ def email(s, place, items):
         with urllib.request.urlopen(req, timeout=30):
             return "sent"
     except Exception as e:
+        why = ""
+        try:
+            why = json.loads(e.read()).get("message", "")[:200]   # Brevo's reason (never contains the address)
+        except Exception:
+            pass
+        if why:
+            print(f"::warning::Brevo said: {why}")
         return f"failed {getattr(e, 'code', type(e).__name__)}"
 
 
