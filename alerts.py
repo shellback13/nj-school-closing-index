@@ -20,6 +20,7 @@ Environment: NOTIFY_URL, NOTIFY_ADMIN_TOKEN, VAPID_PRIVATE_KEY (PEM); for email 
   python3 alerts.py --test TOKEN # send a test alert to one sign-up (token from the list)
 """
 import datetime as dt
+import hashlib
 import json
 import os
 import sys
@@ -222,7 +223,7 @@ def main():
         if not areas_of(s, zones):
             continue
         if test:
-            if s["token"] != test:
+            if test not in (s["token"], hashlib.sha256(s["token"].encode()).hexdigest()[:12]):   # the hash form is safe to show in public logs
                 continue
             areas = areas_of(s, zones)
             place = "; ".join(f'{a["town"]} ({zones[a["zone"]]})' if a.get("town") else zones[a["zone"]] for a in areas)

@@ -1,0 +1,36 @@
+name: Send a test alert
+
+# Sends one "test alert" to one sign-up (notification or email), through the same code the real alerts use.
+# Run it with the sign-up's code: the first 12 characters of the SHA-256 of its token (never the token
+# itself or an email address: this repo and its logs are public).
+on:
+  workflow_dispatch:
+    inputs:
+      who:
+        description: "Sign-up code (12 characters)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Send it
+        env:
+          WHO: ${{ inputs.who }}
+          NOTIFY_URL: ${{ secrets.NOTIFY_URL }}
+          NOTIFY_ADMIN_TOKEN: ${{ secrets.NOTIFY_ADMIN_TOKEN }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          BREVO_KEY: ${{ secrets.BREVO_KEY }}
+          FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
+        run: |
+          [[ "$WHO" =~ ^[0-9a-f]{12}$ ]] || { echo "::error::The code is 12 letters and numbers (0-9, a-f)"; exit 1; }
+          pip install --quiet --disable-pip-version-check pywebpush
+          python3 alerts.py --test "$WHO"
