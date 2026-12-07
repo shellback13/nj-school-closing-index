@@ -59,7 +59,7 @@ Keys and secrets (none in this repo; copies on the Mac in `~/.config/nj-closings
 | `ADMIN_TOKEN` | Worker secret (same value as `NOTIFY_ADMIN_TOKEN`) |
 | `BREVO_KEY`, `FROM_EMAIL` | Both GitHub secrets and Worker secrets; email stays "coming soon" until they're set |
 
-Deploy the Worker: `cd notify && npx wrangler deploy`. Set a Worker secret: `npx wrangler secret put NAME`. To test a sign-up: find its token in `/admin/list`; for a device, `python3 alerts.py --test TOKEN` with the three env vars set. For email (the Brevo key lives only in the secrets), run the **Send a test alert** workflow with the first 12 characters of the token's SHA-256 (`printf %s TOKEN | shasum -a 256 | cut -c1-12`). Never put a token or address in a workflow input: the logs are public.
+Deploy the Worker: `cd notify && npx wrangler deploy`. Set a Worker secret: `npx wrangler secret put NAME`. To test a sign-up: find its token in `/admin/list`; for a device, `python3 alerts.py --test TOKEN` with the three env vars set. For email (the Brevo key lives only in the secrets), run the **Send a test alert** workflow with the first 12 characters of the token's SHA-256 (`printf %s TOKEN | shasum -a 256 | cut -c1-12`). Never put a token or address in a workflow input: the logs are public. Tick **sample** to send that sign-up the made-up storm from `sample.json` instead (as if it were the evening before its big day, with its districts posting closings), marked as a sample.
 
 ## Reported closings
 

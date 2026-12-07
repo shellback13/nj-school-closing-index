@@ -169,17 +169,23 @@ def push(s, items):
         return "gone" if code in (404, 410) else f"failed {code}"
 
 
-def email(s, place, items):
+def email(s, place, items, note=None):
     esc = lambda t: str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     unsub = os.environ["NOTIFY_URL"].rstrip("/") + "/unsubscribe?t=" + s["token"]
-    subject = items[0]["title"] if len(items) == 1 else f"{len(items)} updates for {place}"
+    subject = items[0]["title"] if len(items) == 1 else f'{items[0]["title"]} (+{len(items) - 1} more)'
+    if note:
+        subject = "[Sample] " + subject
     html = "".join(f'<h2 style="font-size:17px;margin:18px 0 4px">{esc(it["title"])}</h2><p style="margin:0">{esc(it["body"])}</p>'
                    f'<p style="margin:6px 0 0"><a href="{esc(it["url"])}">Details</a></p>' for it in items)
+    if note:
+        html = f'<p style="background:#fff4c2;border-radius:8px;padding:8px 12px;margin:0 0 6px;font-size:14px">{esc(note)}</p>' + html
     html = (f'<div style="font:15px/1.5 system-ui,sans-serif;color:#0f1d2b;max-width:560px">{html}'
             f'<p style="margin-top:22px"><a href="{SITE}#{s["zone"]}" style="background:#0f4c8a;color:#fff;padding:9px 14px;border-radius:8px;text-decoration:none">Open the forecast</a></p>'
             f'<p style="color:#566676;font-size:12.5px;margin-top:22px">You get these because you signed up for alerts for {esc(place)} on the NJ School Closing Index. '
             f'Automatic reports can be wrong or late; always confirm with your district. <a href="{unsub}">Unsubscribe</a></p></div>')
     text = "\n\n".join(f'{it["title"]}\n{it["body"]}\n{it["url"]}' for it in items) + f"\n\nForecast: {SITE}#{s['zone']}\nUnsubscribe: {unsub}\n"
+    if note:
+        text = note + "\n\n" + text
     body = {"sender": {"email": os.environ["FROM_EMAIL"], "name": "NJ School Closing Index"}, "to": [{"email": s["addr"]}],
             "subject": subject, "htmlContent": html, "textContent": text,
             "headers": {"List-Unsubscribe": f"<{unsub}>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}
@@ -199,9 +205,30 @@ def email(s, place, items):
         return f"failed {getattr(e, 'code', type(e).__name__)}"
 
 
+SAMPLE_NOTE = "Sample only: a made-up storm, to show what alerts look like. No storm is coming."
+
+
+def sample_storm(zones, districts):
+    """For --test ... --sample: the made-up storm in sample.json, planned as if it were 6 PM the evening before its
+    biggest day, with every district posting a closing for that day. -> (zone items, district items)."""
+    data = json.loads((HERE / "sample.json").read_text())
+    big = max((k for k, d in enumerate(data["days"]) if not d["off"]),
+              key=lambda k: max(row[k]["i"] for row in data["zones"].values()))
+    for k, d in enumerate(data["days"]):
+        d["lead"] = k - big + 1                     # the big day becomes "tomorrow"
+    day = data["days"][big]
+    now = dt.datetime.fromisoformat(day["date"]) - dt.timedelta(hours=6)    # 6 PM the evening before
+    dow = dt.date.fromisoformat(day["date"]).strftime("%A")
+    status = {"reports": {day["date"]: [{"id": x["id"], "type": "closed", "url": x.get("url"),
+                                         "text": f"All schools will be closed on {dow} because of the snow forecast."} for x in districts]}}
+    zone_items, dist_items, _ = plan(now, data, status, zones, districts, {})
+    return zone_items, dist_items
+
+
 def main():
     dry = "--dry-run" in sys.argv
     test = sys.argv[sys.argv.index("--test") + 1] if "--test" in sys.argv else None
+    sample = test and "--sample" in sys.argv
     if not dry and not all(os.environ.get(k) for k in ("NOTIFY_URL", "NOTIFY_ADMIN_TOKEN", "VAPID_PRIVATE_KEY")):
         print("alerts: not set up (NOTIFY_URL, NOTIFY_ADMIN_TOKEN, VAPID_PRIVATE_KEY)")
         return
@@ -211,7 +238,9 @@ def main():
     districts = json.loads((HERE / "districts.json").read_text())
     data, status = json.loads((HERE / "data.json").read_text()), load("status.json", {})
     state = load("history/alerts.json", {})
-    if test:
+    if sample:
+        (zone_items, dist_items), new_state = sample_storm(zones, districts), state
+    elif test:
         zone_items, dist_items, new_state = {}, {}, state
     else:
         zone_items, dist_items, new_state = plan(now, data, status, zones, districts, state)
@@ -229,7 +258,12 @@ def main():
     for s in subs["subs"]:
         if not areas_of(s, zones):
             continue
-        if test:
+        if test and sample:
+            if test not in (s["token"], hashlib.sha256(s["token"].encode()).hexdigest()[:12]):
+                continue
+            place, items = for_sub(s, zone_items, dist_items, zones, districts)
+            items = [dict(it, title="Sample: " + it["title"]) for it in items] if s["kind"] == "push" else items
+        elif test:
             if test not in (s["token"], hashlib.sha256(s["token"].encode()).hexdigest()[:12]):   # the hash form is safe to show in public logs
                 continue
             areas = areas_of(s, zones)
@@ -248,7 +282,7 @@ def main():
             if emails >= EMAIL_DAILY_CAP:
                 res = "skipped (daily email cap)"
             else:
-                res, emails = email(s, place, items), emails + 1
+                res, emails = email(s, place, items, SAMPLE_NOTE if sample else None), emails + 1
         else:
             continue
         counts[f'{s["kind"]} {res}'] = counts.get(f'{s["kind"]} {res}', 0) + 1

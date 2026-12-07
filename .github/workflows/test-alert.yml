@@ -9,6 +9,10 @@ on:
       who:
         description: "Sign-up code (12 characters)"
         required: true
+      sample:
+        description: "Send the sample storm's alerts instead of a short test"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,6 +29,7 @@ jobs:
       - name: Send it
         env:
           WHO: ${{ inputs.who }}
+          SAMPLE: ${{ inputs.sample }}
           NOTIFY_URL: ${{ secrets.NOTIFY_URL }}
           NOTIFY_ADMIN_TOKEN: ${{ secrets.NOTIFY_ADMIN_TOKEN }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
@@ -33,4 +38,4 @@ jobs:
         run: |
           [[ "$WHO" =~ ^[0-9a-f]{12}$ ]] || { echo "::error::The code is 12 letters and numbers (0-9, a-f)"; exit 1; }
           pip install --quiet --disable-pip-version-check pywebpush
-          python3 alerts.py --test "$WHO"
+          python3 alerts.py --test "$WHO" $([ "$SAMPLE" = true ] && echo --sample)
