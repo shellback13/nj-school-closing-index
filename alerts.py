@@ -76,17 +76,17 @@ def plan(now, data, status, zones, districts, state):
             snow = f' About {r["snow"]}" of snow overnight' + (", plus some ice." if r.get("ice", 0) > 0 else ".") if r["snow"] >= 0.1 else (" Some ice expected." if r.get("ice", 0) > 0 else "")
             url = SITE + "#" + z
             if d["lead"] == 1 and 19 <= hour < 22 and z not in st["eve"] and (i >= 3 or dl >= 3) and last.get(z) != [i, dl]:
-                zone_items.setdefault(z, []).append({"rank": 2, "title": f"Tomorrow ({dow}): {i}/10 for a closing, {dl}/10 for a delay",
+                zone_items.setdefault(z, []).append({"rank": 2, "src": "forecast", "title": f"Forecast for tomorrow ({dow}): {i}/10 for a closing, {dl}/10 for a delay",
                                                      "body": "{place}: " + what + snow, "url": url, "tag": f"{z}-{d['date']}"})
                 st["eve"].append(z)
                 st["lvl"][z], last[z] = max(prev, reached), [i, dl]
             elif reached > prev and 6 <= hour < 22:
                 big = "closing" if i >= dl else "delayed opening"
-                zone_items.setdefault(z, []).append({"rank": 3, "title": f"{dow}: {big} {SAY[v]} ({v}/10)",
+                zone_items.setdefault(z, []).append({"rank": 3, "src": "forecast", "title": f"Forecast: {dow} {big} {SAY[v]} ({v}/10)",
                                                      "body": "{place}: " + what + snow, "url": url, "tag": f"{z}-{d['date']}"})
                 st["lvl"][z], last[z] = reached, [i, dl]
             elif prev >= LEVELS[0] and v <= 2 and 6 <= hour < 22:
-                zone_items.setdefault(z, []).append({"rank": 1, "title": f"Chances dropped for {dow}",
+                zone_items.setdefault(z, []).append({"rank": 1, "src": "forecast", "title": f"Forecast: chances dropped for {dow}",
                                                      "body": "{place}: now " + what, "url": url, "tag": f"{z}-{d['date']}"})
                 st["lvl"][z], last[z] = 0, [i, dl]
     # district postings for today and tomorrow
@@ -104,8 +104,8 @@ def plan(now, data, status, zones, districts, state):
                     continue
                 st["posted"].append(key)
                 text = (r.get("text") or "").strip()
-                dist_items.setdefault(r["id"], []).append({"rank": 4, "title": f'{x["name"]}: {KIND[r["type"]]} {dow}',
-                    "body": (text[:160] + ("…" if len(text) > 160 else "")) or f'Posted on the district website for {days[date][1]["label"]}.',
+                dist_items.setdefault(r["id"], []).append({"rank": 4, "src": "district", "title": f'{x["name"]} posted: {KIND[r["type"]]} {dow}',
+                    "body": f'“{text[:160]}{"…" if len(text) > 160 else ""}”' if text else f'Posted on the district website for {days[date][1]["label"]}.',
                     "url": r.get("url") or x.get("url") or SITE, "tag": f'{r["id"]}-{date}'})
     cut = (now.date() - dt.timedelta(days=14)).isoformat()
     return zone_items, dist_items, {k: v for k, v in state.items() if k >= cut}
@@ -175,15 +175,32 @@ def email(s, place, items, note=None):
     subject = items[0]["title"] if len(items) == 1 else f'{items[0]["title"]} (+{len(items) - 1} more)'
     if note:
         subject = "[Sample] " + subject
-    html = "".join(f'<h2 style="font-size:17px;margin:18px 0 4px">{esc(it["title"])}</h2><p style="margin:0">{esc(it["body"])}</p>'
-                   f'<p style="margin:6px 0 0"><a href="{esc(it["url"])}">Details</a></p>' for it in items)
+    # what the district said (official) and what we forecast (not official) go in separate boxes, so they can't be mixed up
+    def block(its, head, sub, color, bg, link):
+        if not its:
+            return ""
+        rows = "".join(f'<h2 style="font-size:16.5px;margin:12px 0 3px">{esc(it["title"])}</h2><p style="margin:0">{esc(it["body"])}</p>'
+                       f'<p style="margin:4px 0 0"><a href="{esc(it["url"])}">{link}</a></p>' for it in its)
+        return (f'<div style="border-left:5px solid {color};background:{bg};border-radius:8px;padding:10px 14px 12px;margin:14px 0">'
+                f'<p style="margin:0;font-weight:700;color:{color};text-transform:uppercase;letter-spacing:.04em;font-size:12.5px">{head}</p>'
+                f'<p style="margin:2px 0 0;color:#566676;font-size:13px">{sub}</p>{rows}</div>')
+    posted = [it for it in items if it.get("src") == "district"]
+    ours = [it for it in items if it.get("src") == "forecast"]
+    other = [it for it in items if it.get("src") not in ("district", "forecast")]   # e.g. a test message
+    html = ("".join(f'<h2 style="font-size:16.5px;margin:12px 0 3px">{esc(it["title"])}</h2><p style="margin:0">{esc(it["body"])}</p>' for it in other)
+            + block(posted, "Posted by the school district", "Official: what the district announced on its website.",
+                  "#b3261e", "#fdf1f0", "See the district's post")
+            + block(ours, "NJ School Closing Index forecast", "Our prediction from the weather forecast, not a decision by any school.",
+                    "#0f4c8a", "#eef4fa", "See the forecast"))
     if note:
         html = f'<p style="background:#fff4c2;border-radius:8px;padding:8px 12px;margin:0 0 6px;font-size:14px">{esc(note)}</p>' + html
     html = (f'<div style="font:15px/1.5 system-ui,sans-serif;color:#0f1d2b;max-width:560px">{html}'
             f'<p style="margin-top:22px"><a href="{SITE}#{s["zone"]}" style="background:#0f4c8a;color:#fff;padding:9px 14px;border-radius:8px;text-decoration:none">Open the forecast</a></p>'
             f'<p style="color:#566676;font-size:12.5px;margin-top:22px">You get these because you signed up for alerts for {esc(place)} on the NJ School Closing Index. '
-            f'Automatic reports can be wrong or late; always confirm with your district. <a href="{unsub}">Unsubscribe</a></p></div>')
-    text = "\n\n".join(f'{it["title"]}\n{it["body"]}\n{it["url"]}' for it in items) + f"\n\nForecast: {SITE}#{s['zone']}\nUnsubscribe: {unsub}\n"
+            f'Only your school district can close or delay school; our forecast is a prediction, and automatic reports of district posts can be late. <a href="{unsub}">Unsubscribe</a></p></div>')
+    part = lambda its, head: (head + "\n\n" + "\n\n".join(f'{it["title"]}\n{it["body"]}\n{it["url"]}' for it in its) + "\n\n") if its else ""
+    text = ("".join(f'{it["title"]}\n{it["body"]}\n\n' for it in other) + part(posted, "POSTED BY THE SCHOOL DISTRICT (official)") + part(ours, "NJ SCHOOL CLOSING INDEX FORECAST (a prediction, not a school decision)")
+            + f"Forecast: {SITE}#{s['zone']}\nUnsubscribe: {unsub}\n")
     if note:
         text = note + "\n\n" + text
     body = {"sender": {"email": os.environ["FROM_EMAIL"], "name": "NJ School Closing Index"}, "to": [{"email": s["addr"]}],
