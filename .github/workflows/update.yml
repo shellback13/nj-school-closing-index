@@ -31,6 +31,8 @@ jobs:
         with:
           python-version: "3.12"
 
+      # If the forecast step fails anyway, the steps below still run ("!cancelled()"): the
+      # district check and alerts matter most in a storm, and the run still shows as failed.
       # Scheduled runs and the home closings check rebuild the forecast only when it is due
       # (about hourly with snow or ice in sight, every 3 hours in a quiet week); a code push
       # or a manual run always rebuilds.
@@ -46,16 +48,19 @@ jobs:
           python3 build_index.py --sample
 
       - name: Check district websites for closings
+        if: ${{ !cancelled() }}
         continue-on-error: true
         run: python3 check_closings.py
 
       - name: Scorecard and tuning report
+        if: ${{ !cancelled() }}
         continue-on-error: true
         run: |
           python3 scorecard.py
           python3 tune.py
 
       - name: Send alerts to people who signed up
+        if: ${{ !cancelled() }}
         continue-on-error: true
         env:
           NOTIFY_URL: ${{ secrets.NOTIFY_URL }}
@@ -68,6 +73,7 @@ jobs:
           python3 alerts.py
 
       - name: Save new data to the repo
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "forecast-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -79,15 +85,18 @@ jobs:
             git pull --rebase -X theirs --quiet && git push
           fi
 
-      - uses: actions/configure-pages@v5
+      - if: ${{ !cancelled() }}
+        uses: actions/configure-pages@v5
 
-      - uses: actions/upload-pages-artifact@v3
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-pages-artifact@v3
         with:
           path: .
 
       # GitHub Pages now and then refuses a deploy on its side ("Deployment failed, try again
       # later", or the artifact lookup fails). Try once more a minute later before failing the run.
       - id: deploy
+        if: ${{ !cancelled() }}
         continue-on-error: true
         uses: actions/deploy-pages@v4
 

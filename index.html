@@ -574,7 +574,8 @@ function render() {
   $('#mDelay').setAttribute('aria-pressed', mode === 'd');
   $('#banner').hidden = !data.sample;
   $('#sampleBtn').hidden = !!data.sample || !sample;
-  $('#meta').textContent = `Updated ${data.run} ET. From ${data.sources.length} forecasts, refreshed about hourly when snow or ice is in sight and every 3 hours otherwise.`;
+  $('#meta').textContent = `Updated ${data.run} ET. From ${data.sources.length} forecasts, refreshed about hourly when snow or ice is in sight and every 3 hours otherwise.` +
+    (data.held ? ` The weather service was busy when we tried again at ${data.held} ET, so this is still the forecast from ${data.run}; it will update on the next try.` : '');
   drawDays(); drawMap(); drawList(); drawMine(); drawReports(); drawWeek();
 }
 

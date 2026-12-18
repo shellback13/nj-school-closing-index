@@ -49,7 +49,6 @@ FREEZE_CODES = {56, 57, 66, 67}
 # "too many requests" if we ask that often, so rebuild about hourly only when snow or ice
 # is in sight, and every 3 hours when the week is quiet.
 FRESH_MINUTES = {"storm": 50, "quiet": 170}
-KEEP_HOURS = 6          # if Open-Meteo refuses, keep a forecast up to this old instead of failing
 
 
 def get(url, tries=3):
@@ -377,11 +376,14 @@ def main():
     try:
         members_by_zone = open_meteo(cfg["zones"])
     except Exception as e:
-        if old and age < dt.timedelta(hours=KEEP_HOURS):
-            # Open-Meteo busy or down: the site keeps showing the last forecast and its time
-            print(f"::warning::Open-Meteo unavailable ({e}); keeping the forecast from {old['run']}")
-            return
-        raise
+        if not old:
+            raise
+        # Open-Meteo busy or down: keep the last forecast, however old, so the run goes on to
+        # check district websites and send alerts. The page shows when we last tried ("held").
+        print(f"::warning::Open-Meteo unavailable ({e}); keeping the forecast from {old['run']}")
+        old["held"] = now.strftime("%a %b ") + str(now.day) + now.strftime(", %-I:%M %p")
+        write("data.json", old)
+        return
     for z, members in zip(cfg["zones"], members_by_zone):
         try:
             members[NWS_LABEL] = nws(z)
